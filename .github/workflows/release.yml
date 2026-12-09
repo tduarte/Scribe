@@ -2,7 +2,8 @@ name: Release
 
 # Pushing a v* tag builds that tag, signs it and publishes it twice: as a
 # Flatpak repository on GitHub Pages, which is what installs update from, and
-# as a single-file bundle on the GitHub release. docs/RELEASING.md has the
+# as a single-file bundle on the GitHub release, beside the /app tree as a
+# tarball for FlatPark. docs/RELEASING.md has the
 # one-time setup (signing key, Pages) and the steps for cutting a release.
 on:
   push:
@@ -34,7 +35,7 @@ jobs:
       contents: read
       pages: read
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-50
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
       options: --privileged
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
@@ -107,6 +108,34 @@ jobs:
           build-bundle: true
           upload-artifact: false
 
+      # The FlatPark asset. FlatPark (flatpark.org) is a Flatpak remote whose
+      # packages download the developer's own release file at install time and
+      # unpack it offline; a .flatpak bundle is a repository commit and can't be
+      # unpacked that way. So publish what the bundle is made of: the /app tree
+      # out of this very build, one tarball. FlatPark stages it under
+      # /app/extra on org.gnome.Platform//51, the runtime this job builds on, so
+      # both channels ship the same build. Its compiled Python modules are tied
+      # to the runtime's Python, so the runtime version is part of the contract.
+      - name: Pack the /app tree for FlatPark
+        run: |
+          tree=flatpak_app/files
+          for path in bin/scribe share/scribe/scribe/application.py \
+                      share/scribe/models share/glib-2.0/schemas \
+                      share/applications/io.github.tduarte.Scribe.desktop; do
+            test -e "$tree/$path" \
+              || { echo "::error::$path missing from the /app tree"; exit 1; }
+          done
+          # The extension module and the whisper/ggml libraries it loads.
+          site=$(find "$tree/lib" -maxdepth 2 -type d -name site-packages | head -n1)
+          test -n "$site" && ls "$site"/_pywhispercpp*.so >/dev/null \
+            || { echo "::error::pywhispercpp extension missing from the /app tree"; exit 1; }
+          # lib/debug is the separate debug extension, more than half the tree;
+          # the bundle doesn't carry it either.
+          tar -C "$tree" --numeric-owner --owner=0 --group=0 \
+            --exclude=./lib/debug -cJf scribe-flatpark-x86_64.tar.xz .
+          tar -tJf scribe-flatpark-x86_64.tar.xz >/dev/null
+          ls -l scribe-flatpark-x86_64.tar.xz
+
       - name: Find the Pages URL
         id: pages
         uses: actions/configure-pages@v5
@@ -124,7 +153,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: bundle
-          path: scribe.flatpak
+          path: |
+            scribe.flatpak
+            scribe-flatpark-x86_64.tar.xz
 
   pages:
     name: Publish the repository
@@ -160,8 +191,8 @@ jobs:
           TAG: ${{ needs.build.outputs.tag }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" scribe.flatpak --clobber
+            gh release upload "$TAG" scribe.flatpak scribe-flatpark-x86_64.tar.xz --clobber
           else
-            gh release create "$TAG" scribe.flatpak \
+            gh release create "$TAG" scribe.flatpak scribe-flatpark-x86_64.tar.xz \
               --title "Scribe ${TAG#v}" --generate-notes
           fi

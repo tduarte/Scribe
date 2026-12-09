@@ -6,7 +6,15 @@ places:
 
 - a Flatpak repository on GitHub Pages, at `https://tduarte.github.io/Scribe/`,
   which is what installs update from;
-- `scribe.flatpak` on the GitHub release for the tag.
+- `scribe.flatpak` on the GitHub release for the tag, beside
+  `scribe-flatpark-x86_64.tar.xz`.
+
+`scribe-flatpark-x86_64.tar.xz` is not a download for people. It is the `/app`
+tree of the same build, for [FlatPark](https://flatpark.org), whose package
+fetches it from the release at install time and runs it on
+`org.gnome.Platform//51`. The tree's compiled Python modules only load on the
+Python of the runtime they were built on, so moving the manifest to a new GNOME
+runtime moves FlatPark's package with it: say so in the release notes.
 
 The site is rebuilt whole on every release and holds one commit per ref, so it
 does not grow. At 0.1.2 the app and its debug symbols come to about 130 MB of
@@ -73,7 +81,8 @@ to github-pages due to environment protection rules".
 The manifest pins a tag and commit for Flathub. The workflow rewrites both to
 the tag being built, so the file does not need updating first.
 
-If the GitHub release for the tag already exists, the bundle is added to it.
+If the GitHub release for the tag already exists, the bundle and the FlatPark
+tarball are added to it.
 Otherwise one is created with generated notes.
 
 ## Publishing a tag again

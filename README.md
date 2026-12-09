@@ -36,7 +36,7 @@ faster, so the GPU only starts paying off from `small` upwards.
 
 ## Requirements
 
-- GNOME 48 or newer (the GlobalShortcuts portal landed in 48; developed against 50)
+- GNOME 48 or newer (the GlobalShortcuts portal landed in 48; developed against 50, built on the GNOME 51 runtime)
 - Wayland
 - A GPU with Vulkan for acceleration — otherwise it falls back to the CPU
 - An x86_64 CPU with AVX2, meaning roughly 2013 or newer
@@ -56,7 +56,7 @@ update.
 ## Building
 
 ```bash
-flatpak install flathub org.gnome.Platform//50 org.gnome.Sdk//50 org.flatpak.Builder
+flatpak install flathub org.gnome.Platform//51 org.gnome.Sdk//51 org.flatpak.Builder
 flatpak run org.flatpak.Builder --user --install --force-clean build build-aux/scribe-dev.yaml
 flatpak run io.github.tduarte.Scribe
 ```
