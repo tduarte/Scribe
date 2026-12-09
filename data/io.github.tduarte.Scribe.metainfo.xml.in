@@ -76,15 +76,18 @@
   <translation type="gettext">scribe</translation>
 
   <releases>
-    <release version="0.2.1" date="2026-09-20">
+    <release version="0.2.1" date="2026-12-08">
       <description>
         <p>
-          Corrections to what software centres show about Scribe. The
-          application itself is unchanged.
+          Setup explains each permission before GNOME asks for it, and Scribe
+          now runs on the GNOME 51 runtime.
         </p>
         <ul>
-          <li>The developer name is spelled Thiago Duarte</li>
-          <li>The first screenshot is captioned with what it shows, the Dictate tab at rest, rather than dictation into a text editor</li>
+          <li>Setup gives the keyboard shortcut and pasting their own pages, and GNOME's dialog opens only when you press that page's button. Pasting uses GNOME's Remote Desktop permission, and the page says why before the dialog appears</li>
+          <li>Refusing a permission during setup says what that means and offers to try again or carry on without it</li>
+          <li>The shortcut dialog no longer appears on top of the welcome page a few seconds after launch</li>
+          <li>Scribe moves to the GNOME 51 runtime, which is downloaded once with this update</li>
+          <li>The developer name is spelled Thiago Duarte, and the first screenshot is captioned with what it shows</li>
         </ul>
       </description>
     </release>
