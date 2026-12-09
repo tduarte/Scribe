@@ -16,6 +16,14 @@ on:
       tag:
         description: Tag to build and publish, such as v0.1.2
         required: true
+      replace_assets:
+        description: Overwrite the bundle and FlatPark tarball already on the release
+        type: boolean
+        default: false
+      skip_ci_check:
+        description: Publish even though CI has not passed on the tagged commit
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,8 +35,75 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Everything that can refuse a release does so here, before anything is
+  # built, signed or deployed. Both checks can be switched off from a manual
+  # run, which is the only way to publish past them.
+  gate:
+    name: Check the tag can be published
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - name: The tag is a release tag
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::'$TAG' is not a release tag"
+            exit 1
+          fi
+
+      # A tag publishes a signed build to every install, so it has to be on a
+      # commit CI has passed. A tag pushed straight after the merge finds CI
+      # still running, hence the wait.
+      - name: CI passed on the tagged commit
+        if: ${{ !inputs.skip_ci_check }}
+        run: |
+          sha=$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)
+          start=$(date +%s)
+          while :; do
+            runs=$(gh api "repos/$GH_REPO/actions/workflows/ci.yml/runs?head_sha=$sha&per_page=100" \
+              --jq '[.workflow_runs[] | {status, conclusion}]')
+            if jq -e 'any(.[]; .conclusion == "success")' <<<"$runs" >/dev/null; then
+              echo "CI passed on $sha"
+              exit 0
+            fi
+            waited=$(( $(date +%s) - start ))
+            pending=$(jq '[.[] | select(.status != "completed")] | length' <<<"$runs")
+            # The first two minutes allow for a CI run that has not been
+            # queued yet, when the tag and the merge were pushed together.
+            if [ "$pending" -eq 0 ] && [ "$waited" -ge 120 ]; then
+              echo "::error::CI has not passed on $sha ($TAG). Fix or re-run CI there, then re-run this job."
+              exit 1
+            fi
+            if [ "$waited" -ge 2400 ]; then
+              echo "::error::gave up after 40 minutes waiting for CI on $sha ($TAG)"
+              exit 1
+            fi
+            sleep 30
+          done
+
+      # FlatPark's package downloads scribe-flatpark-x86_64.tar.xz from the
+      # release at install time. Two builds of one tag are not byte-identical,
+      # so replacing the file changes what a package that records its checksum
+      # expects to find. Never do that by accident.
+      - name: The release does not already carry the assets
+        if: ${{ !inputs.replace_assets }}
+        run: |
+          names=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          for file in scribe.flatpak scribe-flatpark-x86_64.tar.xz; do
+            if grep -qxF "$file" <<<"$names"; then
+              echo "::error::release $TAG already has $file. Run the workflow by hand with replace_assets to overwrite it, and update FlatPark's package afterwards."
+              exit 1
+            fi
+          done
+
   build:
     name: Build and sign
+    needs: gate
     runs-on: ubuntu-latest
     # pages: read is for configure-pages, which asks the API for the site URL.
     permissions:
@@ -36,7 +111,14 @@ jobs:
       pages: read
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
-      options: --privileged
+      # /var/lib/flatpak is a volume because the image ships the GNOME runtime
+      # there, and flatpak-builder updates it in place before building. On the
+      # image's own overlay filesystem that update renames directories out of a
+      # read-only layer, which some hosted runners refuse with "Invalid
+      # cross-device link" -- the AWS-hosted ones did, the Azure-hosted ones
+      # did not. Docker copies the image's content into a new volume, so the
+      # runtime is still there, on a filesystem where the rename is ordinary.
+      options: --privileged -v /var/lib/flatpak
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
@@ -94,15 +176,32 @@ jobs:
             | awk -F: '$1=="fpr"{print $10; exit}')
           echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
 
+      # The cache holds the built dependency modules, whisper.cpp above all.
+      # Its key names what they are built from: the module files and the SDK
+      # commit. A commit id in the key, as there used to be, meant no run ever
+      # found the cache of another, and each one compiled whisper.cpp again.
+      # CI and the release workflow compute the same key, so either reuses
+      # what the other built.
+      - name: Key the build cache
+        id: cache
+        run: |
+          version=$(sed -n "s/^runtime-version: '\(.*\)'$/\1/p" build-aux/io.github.tduarte.Scribe.yaml)
+          sdk=$(flatpak remote-info --system --show-commit flathub "org.gnome.Sdk//$version") || sdk=
+          if [ -z "$sdk" ]; then
+            echo "::warning::could not read the SDK commit from Flathub, the build cache may be stale"
+            sdk=unknown
+          fi
+          echo "key=flatpak-builder-${{ hashFiles('build-aux/spirv-headers.yaml', 'build-aux/python3-deps.yaml', 'build-aux/pywhispercpp.yaml', 'build-aux/silero-vad-model.yaml') }}-$sdk" >> "$GITHUB_OUTPUT"
+
       # No mirror-screenshots-url, unlike CI: that rewrites the catalog to
       # dl.flathub.org paths only Flathub can fill. Without it the catalog
       # keeps the screenshot URLs from the metainfo, which resolve.
       - name: Build
-        uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
+        uses: flathub-infra/flatpak-github-actions/flatpak-builder@933e9e8ca36e85046ebca8e211f0785c6becac40 # master, 2025-04-24
         with:
           bundle: scribe.flatpak
           manifest-path: build-aux/io.github.tduarte.Scribe.yaml
-          cache-key: flatpak-builder-${{ github.sha }}
+          cache-key: ${{ steps.cache.outputs.key }}
           branch: stable
           gpg-sign: ${{ steps.key.outputs.fingerprint }}
           build-bundle: true
@@ -189,9 +288,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.build.outputs.tag }}
+          REPLACE: ${{ inputs.replace_assets }}
         run: |
+          # Without --clobber an upload over an existing asset fails, which
+          # backs up the check in the gate job.
+          clobber=()
+          if [ "$REPLACE" = true ]; then
+            clobber=(--clobber)
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" scribe.flatpak scribe-flatpark-x86_64.tar.xz --clobber
+            gh release upload "$TAG" scribe.flatpak scribe-flatpark-x86_64.tar.xz "${clobber[@]}"
           else
             gh release create "$TAG" scribe.flatpak scribe-flatpark-x86_64.tar.xz \
               --title "Scribe ${TAG#v}" --generate-notes

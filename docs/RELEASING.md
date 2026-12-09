@@ -68,9 +68,10 @@ to github-pages due to environment protection rules".
 1. Set the version in `meson.build` and add the `<release>` entry to
    `data/io.github.tduarte.Scribe.metainfo.xml.in`. The workflow refuses a tag
    that does not match `meson.build`.
-2. Merge to `main` and let CI finish. The release build reuses CI's build cache
-   when the tag is on a commit CI has built, which skips the twenty-minute
-   whisper.cpp compile.
+2. Merge to `main`. The workflow only publishes a tag whose commit CI has
+   passed: it waits for a run that is still going and stops if none succeeds.
+   The release build reuses the dependency modules CI built, which skips the
+   whisper.cpp compile, as long as the module files and the SDK are the same.
 3. Tag and push:
 
    ```bash
@@ -85,6 +86,10 @@ If the GitHub release for the tag already exists, the bundle and the FlatPark
 tarball are added to it.
 Otherwise one is created with generated notes.
 
+A release that already has the bundle or the tarball is refused, before
+anything is built. After a partly failed run, use "Re-run failed jobs" rather
+than "Re-run all jobs".
+
 ## Publishing a tag again
 
 ```bash
@@ -94,6 +99,15 @@ gh workflow run release.yml --ref main -f tag=v0.1.3
 This builds the tag's source with the workflow, manifest and scripts of the
 branch it runs from, so a fix to any of them can be tried on a tag that is
 already out. A run from `main` deploys without the `v*` environment rule.
+
+Once the release has its files, add `-f replace_assets=true` to overwrite them.
+Two builds of one tag are not byte-identical, so this changes
+`scribe-flatpark-x86_64.tar.xz`: if FlatPark's package records the file's
+checksum, update the package straight afterwards, or installs from FlatPark
+fail until it is.
+
+`-f skip_ci_check=true` publishes a tag whose commit CI has not passed. It is
+for when CI is failing for a reason that is not the code.
 
 ## Checking a release
 

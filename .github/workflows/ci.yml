@@ -78,7 +78,14 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
-      options: --privileged
+      # /var/lib/flatpak is a volume because the image ships the GNOME runtime
+      # there, and flatpak-builder updates it in place before building. On the
+      # image's own overlay filesystem that update renames directories out of a
+      # read-only layer, which some hosted runners refuse with "Invalid
+      # cross-device link" -- the AWS-hosted ones did, the Azure-hosted ones
+      # did not. Docker copies the image's content into a new volume, so the
+      # runtime is still there, on a filesystem where the rename is ordinary.
+      options: --privileged -v /var/lib/flatpak
     steps:
       - uses: actions/checkout@v4
 
@@ -103,12 +110,39 @@ jobs:
           grep -q 'path: \.\.$' "$manifest"
           ! grep -Eq 'type: git$|^ +(tag|commit): ' "$manifest"
 
+      # Printed so a failed runtime update can be told apart by host: the
+      # kernel, and what / and the Flatpak installation are mounted on.
+      - name: Describe the Flatpak installation's filesystem
+        run: |
+          uname -r
+          grep -E ' (/|/var/lib/flatpak) ' /proc/self/mountinfo || true
+          echo "overlay redirect_dir: $(cat /sys/module/overlay/parameters/redirect_dir 2>/dev/null || echo unknown)"
+          flatpak --installations
+          du -sh /var/lib/flatpak
+
+      # The cache holds the built dependency modules, whisper.cpp above all.
+      # Its key names what they are built from: the module files and the SDK
+      # commit. A commit id in the key, as there used to be, meant no run ever
+      # found the cache of another, and each one compiled whisper.cpp again.
+      # CI and the release workflow compute the same key, so either reuses
+      # what the other built.
+      - name: Key the build cache
+        id: cache
+        run: |
+          version=$(sed -n "s/^runtime-version: '\(.*\)'$/\1/p" build-aux/io.github.tduarte.Scribe.yaml)
+          sdk=$(flatpak remote-info --system --show-commit flathub "org.gnome.Sdk//$version") || sdk=
+          if [ -z "$sdk" ]; then
+            echo "::warning::could not read the SDK commit from Flathub, the build cache may be stale"
+            sdk=unknown
+          fi
+          echo "key=flatpak-builder-${{ hashFiles('build-aux/spirv-headers.yaml', 'build-aux/python3-deps.yaml', 'build-aux/pywhispercpp.yaml', 'build-aux/silero-vad-model.yaml') }}-$sdk" >> "$GITHUB_OUTPUT"
+
       - name: Build
-        uses: flathub-infra/flatpak-github-actions/flatpak-builder@master
+        uses: flathub-infra/flatpak-github-actions/flatpak-builder@933e9e8ca36e85046ebca8e211f0785c6becac40 # master, 2025-04-24
         with:
           bundle: scribe.flatpak
           manifest-path: build-aux/io.github.tduarte.Scribe.yaml
-          cache-key: flatpak-builder-${{ github.sha }}
+          cache-key: ${{ steps.cache.outputs.key }}
           # Screenshot mirroring is what Flathub's own builders do; without it
           # the repo lint fails on appstream-external-screenshot-url.
           mirror-screenshots-url: https://dl.flathub.org/media
