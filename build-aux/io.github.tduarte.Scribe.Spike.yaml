@@ -13,7 +13,6 @@ finish-args:
   - --socket=fallback-x11
   - --device=dri
   - --socket=pulseaudio
-  - --filesystem=xdg-run/pipewire-0:ro
   - --share=network
 
 modules:
