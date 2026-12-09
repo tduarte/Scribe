@@ -26,7 +26,6 @@ finish-args:
   # Microphone. Flatpak has no capture-only audio permission and no microphone
   # portal exists, so this is the only available mechanism.
   - --socket=pulseaudio
-  - --filesystem=xdg-run/pipewire-0:ro
   # Downloading speech models on first run.
   - --share=network
   #

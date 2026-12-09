@@ -9,5 +9,6 @@ Type=Application
 Categories=Utility;TextTools;
 Keywords=dictation;speech;speech to text;voice;voice typing;transcribe;transcription;whisper;stt;offline;text;
 StartupNotify=true
+StartupWMClass=scribe
 DBusActivatable=true
 X-GNOME-UsesNotifications=true
