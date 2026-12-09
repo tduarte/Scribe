@@ -41,6 +41,15 @@
     </ul>
   </description>
 
+  <keywords>
+    <keyword>dictation</keyword>
+    <keyword>speech to text</keyword>
+    <keyword>voice typing</keyword>
+    <keyword>transcription</keyword>
+    <keyword>whisper</keyword>
+    <keyword>offline</keyword>
+  </keywords>
+
   <launchable type="desktop-id">io.github.tduarte.Scribe.desktop</launchable>
 
   <url type="homepage">https://github.com/tduarte/Scribe</url>
