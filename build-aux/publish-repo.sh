@@ -72,6 +72,6 @@ DefaultBranch=$branch
 GPGKey=$pubkey
 EOF
 
-sed "s|@URL@|$url|g" "$here/pages/index.html" > "$site/index.html"
+cp "$here/pages/index.html" "$site/index.html"
 
 echo "publish-repo: wrote $site for $url"
