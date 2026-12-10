@@ -302,3 +302,22 @@ jobs:
             gh release create "$TAG" scribe.flatpak scribe-flatpark-x86_64.tar.xz \
               --title "Scribe ${TAG#v}" --generate-notes
           fi
+
+  # FlatPark checks every app's releases twice a day, but GitHub delays or
+  # skips those scheduled runs; 0.2.2 waited most of a day. This tells FlatPark
+  # the moment the release has its files, and FlatPark verifies the tag and the
+  # tarball against the public release before publishing, so it needs no token.
+  # It has to live here: a release created with the workflow's own token starts
+  # no `on: release` workflow. A FlatPark hiccup must not fail the release; the
+  # twice-daily check still picks it up.
+  flatpark:
+    name: Tell FlatPark
+    needs: [build, bundle]
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions: {}
+    steps:
+      - uses: flatpark/publish-action@b67fca1b80b095541bc011967e0a35292bed14d8 # v1.0.2
+        with:
+          app-id: io.github.tduarte.Scribe
+          tag: ${{ needs.build.outputs.tag }}

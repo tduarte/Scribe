@@ -10,7 +10,9 @@ covers releases.
 
 Scribe is published on [FlatPark](https://flatpark.org), whose package installs
 the `/app` tree that each release attaches as `scribe-flatpark-x86_64.tar.xz`.
-FlatPark's updater picks up new releases on its own, as long as:
+The release workflow's last job tells FlatPark about each release, and
+FlatPark's own twice-daily check backs that up. Either way the update goes
+through on its own, as long as:
 
 - the asset keeps exactly that name;
 - the release is a full release, not a pre-release or draft;

@@ -105,6 +105,18 @@ If the GitHub release for the tag already exists, the bundle and the FlatPark
 tarball are added to it.
 Otherwise one is created with generated notes.
 
+Once the files are on the release, the last job tells FlatPark, which checks
+the tag and the tarball against the public release and publishes the update
+within minutes. If that job fails, the release still stands: FlatPark's
+twice-daily check picks it up, though GitHub sometimes runs that check hours
+late. To send the notice again by hand:
+
+```bash
+curl -sS --fail-with-body -H 'content-type: application/json' \
+  -d '{"app_id":"io.github.tduarte.Scribe","tag":"v0.1.3","repository":"tduarte/Scribe"}' \
+  https://hooks.flatpark.org/release
+```
+
 A release that already has the bundle or the tarball is refused, before
 anything is built. After a partly failed run, use "Re-run failed jobs" rather
 than "Re-run all jobs".
