@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# CI only reads the code: the release workflow is what publishes.
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
