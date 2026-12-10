@@ -33,3 +33,22 @@ def test_ping_round_trip_over_the_real_worker():
     )
     events = [json.loads(l)["event"] for l in r.stdout.splitlines()]
     assert events == ["ready", "pong"]
+
+
+def test_the_worker_runs_at_a_lower_priority():
+    # A CPU decode must not starve audio capture or the desktop.
+    r = run(
+        "import os, worker\n"
+        "before = os.nice(0)\n"
+        "worker._lower_priority()\n"
+        "print(os.nice(0) - before)\n"
+    )
+    assert r.returncode == 0, r.stderr
+    # Already at the floor (19) is the only way to move by less.
+    assert int(r.stdout) == min(worker_increment(), 19 - os.nice(0))
+
+
+def worker_increment() -> int:
+    sys.path.insert(0, SRC)
+    import worker
+    return worker.NICE_INCREMENT

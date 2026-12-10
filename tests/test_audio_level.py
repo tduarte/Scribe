@@ -175,3 +175,21 @@ def test_starting_a_recording_forgets_the_previous_error():
     rec.warm_up = lambda device="": True
     assert rec.start()
     assert rec.last_error is None
+
+
+def test_the_peak_of_a_recording_is_tracked():
+    rec = Recorder()
+    with rec._lock:
+        rec._capturing = True
+    for amp in (0.01, 0.5, 0.02):
+        rec._ingest(pcm([amp, -amp] * 64))
+        rec._on_level_tick()
+    assert rec.peak_level == _rms(pcm([0.5, -0.5] * 64))
+
+
+def test_audio_outside_a_recording_does_not_count_toward_the_peak():
+    # Keep-warm leaves the pipeline running between recordings.
+    rec = Recorder()
+    rec._ingest(pcm([0.9, -0.9] * 64))
+    rec._on_level_tick()
+    assert rec.peak_level == 0.0

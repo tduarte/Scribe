@@ -48,13 +48,16 @@ STATUS = {
 
 
 class ScribeApplication(Adw.Application):
-    def __init__(self, *, version: str, app_id: str, pkgdatadir: str) -> None:
+    def __init__(
+        self, *, version: str, app_id: str, pkgdatadir: str, profile: str = "default"
+    ) -> None:
         super().__init__(
             application_id=app_id,
             flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE,
         )
         self.version = version
         self.pkgdatadir = pkgdatadir
+        self.profile = profile
         self.settings = Gio.Settings.new(app_id)
 
         self.window = None
@@ -264,6 +267,9 @@ class ScribeApplication(Adw.Application):
 
         if self.window is None:
             self.window = ScribeWindow(application=self)
+            if self.profile == "development":
+                # libadwaita's striped header bar for development builds.
+                self.window.add_css_class("devel")
             self.window.connect("close-request", self._on_window_closed)
         self.window.present()
 
@@ -430,10 +436,14 @@ class ScribeApplication(Adw.Application):
         about.present(self.window)
 
 
-def main(*, version: str, app_id: str, pkgdatadir: str) -> int:
+def main(
+    *, version: str, app_id: str, pkgdatadir: str, profile: str = "default"
+) -> int:
     logging.basicConfig(
         level=os.environ.get("SCRIBE_LOG", "INFO").upper(),
         format="%(levelname)s %(name)s: %(message)s",
     )
-    app = ScribeApplication(version=version, app_id=app_id, pkgdatadir=pkgdatadir)
+    app = ScribeApplication(
+        version=version, app_id=app_id, pkgdatadir=pkgdatadir, profile=profile
+    )
     return app.run(sys.argv)
