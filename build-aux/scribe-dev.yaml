@@ -84,6 +84,9 @@ modules:
     buildsystem: meson
     config-opts:
       - -Dbuildtype=release
+      # The striped icon and header bar, so this build is never mistaken for
+      # the FlatPark one.
+      - -Dprofile=development
     sources:
       - type: dir
         path: ..

@@ -61,8 +61,16 @@ endif
 install_data(['models.json', 'style.css'], install_dir: pkgdatadir)
 
 # Icons
+# A development build installs the striped icon under the same name, so the
+# launcher shows at a glance which of the two installs is the one in use.
+if get_option('profile') == 'development'
+  app_icon = 'icons/hicolor/scalable/apps/@0@.Devel.svg'.format(app_id)
+else
+  app_icon = 'icons/hicolor/scalable/apps/@0@.svg'.format(app_id)
+endif
 install_data(
-  'icons/hicolor/scalable/apps/@0@.svg'.format(app_id),
+  app_icon,
+  rename:      '@0@.svg'.format(app_id),
   install_dir: datadir / 'icons' / 'hicolor' / 'scalable' / 'apps',
 )
 install_data(

@@ -1,0 +1,10 @@
+# 'development' marks a build from the working tree (build-aux/scribe-dev.yaml):
+# it installs the striped "nightly" icon and gives the window GNOME's striped
+# header bar, so a dev build is never mistaken for the released one. The app
+# id stays the same, so both share settings, history and downloaded models.
+option('profile',
+  type: 'combo',
+  choices: ['default', 'development'],
+  value: 'default',
+  description: 'Build profile',
+)
