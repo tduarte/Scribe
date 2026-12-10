@@ -22,6 +22,7 @@ moduledir  = pkgdatadir / 'scribe'
 conf = configuration_data()
 conf.set('APP_ID',      app_id)
 conf.set('VERSION',     meson.project_version())
+conf.set('PROFILE',     get_option('profile'))
 conf.set('PYTHON',      py.full_path())
 conf.set('localedir',   localedir)
 conf.set('pkgdatadir',  pkgdatadir)

@@ -8,6 +8,7 @@ import sys
 
 VERSION = "@VERSION@"
 APP_ID = "@APP_ID@"
+PROFILE = "@PROFILE@"
 PKGDATADIR = "@pkgdatadir@"
 LOCALEDIR = "@localedir@"
 
@@ -22,4 +23,5 @@ if __name__ == "__main__":
     gettext.install("scribe", LOCALEDIR)
 
     from application import main
-    sys.exit(main(version=VERSION, app_id=APP_ID, pkgdatadir=PKGDATADIR))
+    sys.exit(main(version=VERSION, app_id=APP_ID, pkgdatadir=PKGDATADIR,
+                  profile=PROFILE))
