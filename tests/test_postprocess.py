@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import pytest
 from postprocess import (
     apply_custom_words, capitalize_first, collapse_whitespace,
-    is_hallucination, process, remove_fillers, strip_non_speech,
+    is_hallucination, join_segments, process, remove_fillers, strip_non_speech,
     vocabulary_prompt,
 )
 
@@ -194,3 +194,23 @@ class TestVocabularyPrompt:
         prompt = vocabulary_prompt(["alpha", "bravo", "charlie"], max_chars=14)
         assert prompt == "alpha, bravo."
         assert len(prompt) <= 14
+
+
+def test_segments_without_a_leading_space_get_one():
+    assert join_segments([" Ask what.", "And so."]) == " Ask what. And so."
+
+
+def test_segments_that_already_have_a_space_are_left_alone():
+    assert join_segments([" And so,", " my fellow"]) == " And so, my fellow"
+
+
+def test_cjk_segments_are_joined_without_a_space():
+    assert join_segments(["你好，", "今天天气很好。"]) == "你好，今天天气很好。"
+
+
+def test_no_space_before_closing_punctuation():
+    assert join_segments(["Hello", ", world", "."]) == "Hello, world."
+
+
+def test_empty_segments_are_skipped():
+    assert join_segments(["", "One.", "", "Two."]) == "One. Two."

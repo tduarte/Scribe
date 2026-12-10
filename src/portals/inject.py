@@ -122,6 +122,10 @@ class TextInjector:
         # Served to the compositor on demand; kept until the selection changes,
         # because a single paste can trigger several SelectionTransfer calls.
         self._payload: bytes = b""
+        # Whether our session owns the clipboard, from SelectionOwnerChanged.
+        # mutter refuses to let a session read its own selection, so while we
+        # own it, _payload is the only copy of what is on the clipboard.
+        self._owns_selection = False
         self._saved: bytes | None = None
         self._restore_timer: int | None = None
         # Bumped by abort(); a ladder whose id no longer matches stops.
@@ -132,6 +136,11 @@ class TextInjector:
             PORTAL_BUS, CB, "SelectionTransfer", PORTAL_PATH, None,
             Gio.DBusSignalFlags.NONE,
             lambda _c, _s, _p, _i, _sg, params: self._on_transfer(*params.unpack()),
+        )
+        self.portal.bus.signal_subscribe(
+            PORTAL_BUS, CB, "SelectionOwnerChanged", PORTAL_PATH, None,
+            Gio.DBusSignalFlags.NONE,
+            lambda _c, _s, _p, _i, _sg, params: self._on_owner_changed(*params.unpack()),
         )
         # A portal that dies sends no Closed; its name vanishing is the only
         # sign that the session went with it.
@@ -189,6 +198,7 @@ class TextInjector:
             self.portal.close_session(self.session)
             self.session = None
         self.clipboard_enabled = False
+        self._owns_selection = False
         self._saved = None
         self._set_state(state, why)
         self._settle(False)
@@ -375,6 +385,12 @@ class TextInjector:
         except GLib.Error as exc:
             log.debug("SelectionWriteDone: %s", exc.message)
 
+    def _on_owner_changed(self, session, options) -> None:
+        if session != self.session:
+            return
+        self._owns_selection = bool(options.get("session_is_owner", False))
+        log.debug("clipboard owner changed (ours: %s)", self._owns_selection)
+
     def _own_selection(self, data: bytes) -> None:
         self._payload = data
         self._selection_mark = self.transfers
@@ -387,6 +403,11 @@ class TextInjector:
 
     def _read_selection(self, done: Callable[[bytes | None], None]) -> None:
         """Read the current clipboard so it can be put back after pasting."""
+        if self._owns_selection:
+            # Still ours from the last restore or dictation: mutter would
+            # refuse the read, and what is on it is exactly what we serve.
+            done(self._payload)
+            return
         try:
             reply, fds = self.portal.bus.call_with_unix_fd_list_sync(
                 PORTAL_BUS, PORTAL_PATH, CB, "SelectionRead",

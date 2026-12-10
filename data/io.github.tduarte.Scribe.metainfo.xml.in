@@ -85,6 +85,29 @@
   <translation type="gettext">scribe</translation>
 
   <releases>
+    <release version="0.2.2" date="2026-12-09">
+      <description>
+        <p>
+          This release is about trust: Scribe now looks after what you had
+          copied, however many times you dictate, and it is better at telling
+          real speech from silence.
+        </p>
+        <p>New in this release:</p>
+        <ul>
+          <li>Words you add to your custom vocabulary are passed to the model up front, so names and jargon come out right more often</li>
+          <li>If a recording is silent, Scribe says no speech was heard and suggests checking your microphone, instead of doing nothing</li>
+          <li>Phrases the model likes to invent in silence, such as “Thank you.” or “Thanks for watching!”, no longer end up in your text</li>
+          <li>Transcribing runs at a lower priority, so the rest of your desktop stays smooth while Scribe works</li>
+          <li>Scribe asks for one permission less: it records without direct access to PipeWire</li>
+        </ul>
+        <p>Fixed:</p>
+        <ul>
+          <li>What you had copied now comes back after every dictation. Before, it only survived the first one</li>
+          <li>Longer dictations no longer run sentences together without a space</li>
+          <li>“Copied to clipboard” only appears once the copy has actually worked</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.1" date="2026-12-08">
       <description>
         <p>
