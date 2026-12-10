@@ -61,6 +61,8 @@ class FakeRecorder:
         self.cancelled = 0
         self.last_error = None
         self.on_ready = None
+        # A working microphone with someone speaking into it.
+        self.peak_level = 0.6
 
     def deliver_first_buffer(self):
         """Simulate PipeWire finally handing over audio."""

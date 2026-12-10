@@ -106,6 +106,9 @@ class Recorder:
         self._level_timeout: int | None = None
         self._device: str = ""
         self.last_error: str | None = None
+        # Loudest meter reading of the current recording, on the same 0..1
+        # scale. Near zero means the microphone delivered nothing usable.
+        self.peak_level = 0.0
 
     # -- pipeline lifecycle ----------------------------------------------
 
@@ -178,7 +181,8 @@ class Recorder:
         return GLib.SOURCE_REMOVE
 
     def _start_level_timer(self) -> None:
-        if self._level_timeout is None and self._on_level is not None:
+        # Runs even without a meter: it also tracks the recording's peak.
+        if self._level_timeout is None:
             self._level_timeout = GLib.timeout_add(LEVEL_INTERVAL_MS, self._on_level_tick)
 
     def _stop_level_timer(self) -> None:
@@ -242,8 +246,13 @@ class Recorder:
     def _on_level_tick(self) -> bool:
         with self._lock:
             data, self._latest = self._latest, None
-        if data is not None and self._on_level:
-            self._on_level(_rms(data))
+        if data is None:
+            return GLib.SOURCE_CONTINUE
+        level = _rms(data)
+        if self._capturing:
+            self.peak_level = max(self.peak_level, level)
+        if self._on_level:
+            self._on_level(level)
         return GLib.SOURCE_CONTINUE
 
     # -- public API ------------------------------------------------------
@@ -269,6 +278,7 @@ class Recorder:
 
     def start(self, device: str = "") -> bool:
         self.last_error = None
+        self.peak_level = 0.0
         if not self.warm_up(device):
             return False
         with self._lock:

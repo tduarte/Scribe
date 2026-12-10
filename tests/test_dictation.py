@@ -6,7 +6,8 @@ import pytest
 from gi.repository import GLib
 
 import sounds
-from dictation import DictationController, State
+from dictation import (NO_SPEECH_HEARD, NOTHING_RECOGNIZED,
+                        DictationController, State)
 from fakes import (FakeHistory, FakeInjector, FakeModels, FakeNotifier,
                    FakePlayer, FakeRecorder, FakeSettings, FakeTranscriber)
 
@@ -281,6 +282,16 @@ class TestTranscriptionOptions:
         assert req["vad_model"].endswith("ggml-silero-v6.2.0.bin")
         assert req["vad_threshold"] == 0.5
 
+    def test_custom_words_are_sent_as_the_prompt(self):
+        ctl, p, _ = build(settings=FakeSettings(**{"custom-words": ["Kubernetes", "Scribe"]}))
+        ctl.on_shortcut_press(); ctl.on_shortcut_release()
+        assert p["transcriber"].requests[0]["initial_prompt"] == "Kubernetes, Scribe."
+
+    def test_no_custom_words_sends_no_prompt(self):
+        ctl, p, _ = build()
+        ctl.on_shortcut_press(); ctl.on_shortcut_release()
+        assert "initial_prompt" not in p["transcriber"].requests[0]
+
     def test_cpu_accelerator_disables_gpu(self):
         ctl, p, _ = build(settings=FakeSettings(**{"accelerator": "cpu"}))
         ctl.on_shortcut_press(); ctl.on_shortcut_release()
@@ -383,6 +394,29 @@ class TestResults:
         assert p["injector"].pasted == []
         assert p["history"].entries == []
         assert ctl.state is State.IDLE
+
+    def test_a_silent_microphone_is_reported_as_such(self):
+        # Muted, unplugged or the wrong input device: point at the setting.
+        rec = FakeRecorder()
+        rec.peak_level = 0.0
+        ctl, p, _ = build(recorder=rec)
+        details = []
+        ctl._on_state = lambda s, d: details.append(d)
+        ctl.on_shortcut_press(); ctl.on_shortcut_release()
+        ctl.on_result("", "en", 10)
+        assert ctl.state is State.IDLE
+        assert details[-1] == NO_SPEECH_HEARD
+        assert p["notifier"].sent[-1][1] == "No speech heard"
+        assert p["injector"].pasted == []
+
+    def test_speech_that_was_not_recognized_says_so(self):
+        ctl, p, _ = build()
+        details = []
+        ctl._on_state = lambda s, d: details.append(d)
+        ctl.on_shortcut_press(); ctl.on_shortcut_release()
+        ctl.on_result("[BLANK_AUDIO]", "en", 10)
+        assert details[-1] == NOTHING_RECOGNIZED
+        assert p["notifier"].sent == []
 
     def test_clipboard_mode_copies_and_notifies(self):
         ctl, p, _ = build(settings=FakeSettings(**{"output-mode": "clipboard"}))
