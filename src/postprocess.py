@@ -42,6 +42,26 @@ FUZZY_MAX_LENGTH_DIFF = 1
 # reattached, so "Scribe's" stays possessive instead of becoming "Scribe".
 _SUFFIXES = ("'s", "s'", "'", "es", "s")
 
+# Stock phrases Whisper "hears" in silence and noise, learned from the
+# subtitled video it was trained on. Dropped only when one is the entire
+# result, never when it appears inside real dictation. Compared after folding
+# case and removing punctuation, so "Thank you." and "thank you!" both match.
+HALLUCINATIONS: frozenset[str] = frozenset({
+    "you",
+    "thank you",
+    "thank you very much",
+    "thanks for watching",
+    "thank you for watching",
+    "thank you so much for watching",
+    "please subscribe",
+    "subtitles by the amaraorg community",
+    "sous-titres réalisés par la communauté damaraorg",
+    "untertitel der amaraorg-community",
+    "ご視聴ありがとうございました",
+})
+
+_PUNCT = re.compile(r"[^\w\s-]", re.UNICODE)
+
 _WORD = re.compile(r"[\w']+", re.UNICODE)
 _SPACE_BEFORE_PUNCT = re.compile(r"\s+([,.;:!?%])")
 _REPEATED_SPACE = re.compile(r"[ \t]{2,}")
@@ -50,6 +70,12 @@ _REPEATED_SPACE = re.compile(r"[ \t]{2,}")
 def strip_non_speech(text: str) -> str:
     """Remove Whisper's non-speech annotations."""
     return _NON_SPEECH.sub(" ", text)
+
+
+def is_hallucination(text: str) -> bool:
+    """True when the whole of ``text`` is a phrase Whisper invents in silence."""
+    key = " ".join(_PUNCT.sub("", text).lower().split())
+    return key in HALLUCINATIONS
 
 
 def collapse_whitespace(text: str) -> str:
@@ -235,6 +261,33 @@ def apply_custom_words(
     return "".join(out)
 
 
+# Whisper reads at most about 224 tokens of prompt. Characters are a cheap,
+# conservative stand-in for tokens: English runs about four to a token, and
+# names and jargon split into more pieces than ordinary words.
+PROMPT_MAX_CHARS = 400
+
+
+def vocabulary_prompt(
+    words: list[str] | tuple[str, ...], max_chars: int = PROMPT_MAX_CHARS
+) -> str:
+    """The user's vocabulary as an ``initial_prompt`` for Whisper.
+
+    Whisper treats the prompt as text that came before, so seeing the words
+    spelled out biases decoding toward those spellings. Entries are kept in
+    the user's order and stop at the first one that no longer fits, so the
+    prompt never ends on half a word. An empty list gives "".
+    """
+    prompt = ""
+    for word in (w.strip() for w in words):
+        if not word:
+            continue
+        candidate = f"{prompt}, {word}" if prompt else word
+        if len(candidate) + 1 > max_chars:
+            break
+        prompt = candidate
+    return f"{prompt}." if prompt else ""
+
+
 def capitalize_first(text: str) -> str:
     """Capitalise the first alphabetic character, leaving the rest alone."""
     for i, ch in enumerate(text):
@@ -261,6 +314,8 @@ def process(
     """
     out = strip_non_speech(text)
     out = collapse_whitespace(out)
+    if is_hallucination(out):
+        return ""
     if remove_filler_words:
         out = remove_fillers(out, tuple(custom_fillers), language)
     if custom_words:

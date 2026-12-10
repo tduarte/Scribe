@@ -117,7 +117,7 @@ class ScribeWindow(Adw.ApplicationWindow):
         if state is State.IDLE and detail == "copied":
             self.toast("Copied to clipboard")
             return
-        quiet = ("delivered", "cancelled", "nothing was said")
+        quiet = ("delivered", "cancelled")
         if detail and state is State.IDLE and detail not in quiet:
             self.toast(detail)
 

@@ -28,12 +28,6 @@
     <value nick="cpu"  value="2"/>
   </enum>
 
-  <enum id="io.github.tduarte.Scribe.SubmitKey">
-    <value nick="enter"       value="0"/>
-    <value nick="ctrl-enter"  value="1"/>
-    <value nick="super-enter" value="2"/>
-  </enum>
-
   <schema id="io.github.tduarte.Scribe" path="/io/github/tduarte/Scribe/">
 
     <!-- Window -->
@@ -74,7 +68,6 @@
       <range min="0" max="300"/>
       <summary>Hold the microphone open after recording to cut startup latency</summary>
     </key>
-    <key name="mute-while-recording" type="b"><default>false</default></key>
     <key name="sound-feedback"       type="b"><default>true</default></key>
     <key name="sound-volume"         type="d">
       <default>0.6</default>
@@ -135,10 +128,6 @@
     </key>
     <key name="restore-clipboard"     type="b"><default>true</default></key>
     <key name="append-trailing-space" type="b"><default>false</default></key>
-    <key name="auto-submit"           type="b"><default>false</default></key>
-    <key name="auto-submit-key" enum="io.github.tduarte.Scribe.SubmitKey">
-      <default>'enter'</default>
-    </key>
     <key name="paste-delay-ms" type="i">
       <default>60</default>
       <range min="0" max="2000"/>

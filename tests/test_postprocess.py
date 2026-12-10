@@ -4,7 +4,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import pytest
 from postprocess import (
     apply_custom_words, capitalize_first, collapse_whitespace,
-    process, remove_fillers, strip_non_speech,
+    is_hallucination, process, remove_fillers, strip_non_speech,
+    vocabulary_prompt,
 )
 
 
@@ -19,6 +20,30 @@ class TestStripNonSpeech:
     ])
     def test_annotations_removed(self, raw, expected):
         assert collapse_whitespace(strip_non_speech(raw)) == expected
+
+
+class TestHallucinations:
+    @pytest.mark.parametrize("raw", [
+        "Thank you.", " thank you! ", "THANKS FOR WATCHING!", "you",
+        "Thank you for watching.", "[BLANK_AUDIO] Thank you.",
+        "Subtitles by the Amara.org community",
+        "ご視聴ありがとうございました",
+    ])
+    def test_a_whole_result_hallucination_is_dropped(self, raw):
+        assert process(raw) == ""
+
+    @pytest.mark.parametrize("raw,expected", [
+        ("thank you for the update", "Thank you for the update"),
+        ("I said thank you.", "I said thank you."),
+        ("you can go now", "You can go now"),
+    ])
+    def test_the_same_words_inside_real_dictation_survive(self, raw, expected):
+        assert process(raw) == expected
+
+    def test_only_the_raw_result_as_a_whole_is_checked(self):
+        # Matching happens before fillers are removed, so "um, thank you"
+        # is a real (if short) dictation, not the stock phrase.
+        assert not is_hallucination("um, thank you")
 
 
 class TestFillers:
@@ -154,3 +179,18 @@ class TestPipeline:
     def test_language_reaches_the_filler_step(self):
         assert process("Ah, er ist da", language="de") == "Ah, er ist da"
         assert process("Ah, er ist da") == "Ist da"
+
+
+class TestVocabularyPrompt:
+    def test_words_become_a_short_sentence(self):
+        assert vocabulary_prompt(["Kubernetes", "Scribe", "GNOME"]) == \
+            "Kubernetes, Scribe, GNOME."
+
+    def test_no_words_means_no_prompt(self):
+        assert vocabulary_prompt([]) == ""
+        assert vocabulary_prompt(["  ", ""]) == ""
+
+    def test_it_stops_before_the_limit_without_cutting_a_word(self):
+        prompt = vocabulary_prompt(["alpha", "bravo", "charlie"], max_chars=14)
+        assert prompt == "alpha, bravo."
+        assert len(prompt) <= 14

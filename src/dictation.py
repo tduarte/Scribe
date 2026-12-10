@@ -18,8 +18,18 @@ from gi.repository import GLib
 
 import sounds
 from postprocess import process as postprocess
+from postprocess import vocabulary_prompt
 
 log = logging.getLogger(__name__)
+
+# The recording's loudest meter reading (0..1, mapped from -60..0 dBFS) below
+# which the microphone is taken to have heard nothing: about -45 dBFS. A muted
+# or unplugged microphone, or the wrong input device, reads at or near zero;
+# speech into a working one reads well above this.
+SILENT_PEAK_LEVEL = 0.25
+
+NO_SPEECH_HEARD = "No speech heard. Check the microphone in Preferences."
+NOTHING_RECOGNIZED = "Nothing recognized"
 
 
 class State(Enum):
@@ -70,6 +80,7 @@ class DictationController:
         self._guarding: State | None = None
         self._unload_timer: int | None = None
         self._audio_ms = 0
+        self._peak_level = 1.0
         # The model a dictation started with. Resolved once, so switching or
         # removing models mid-utterance cannot change what transcribes it.
         self._model = None
@@ -184,6 +195,7 @@ class DictationController:
             return GLib.SOURCE_REMOVE
         audio = self.recorder.stop()
         self._audio_ms = int(len(audio) / 4 * 1000 / 16000)
+        self._peak_level = getattr(self.recorder, "peak_level", 1.0)
         self.player.play(sounds.STOP)
 
         if len(audio) < 4 * 1600:  # under ~100 ms is a stray keypress, not speech
@@ -210,6 +222,11 @@ class DictationController:
             "vad_min_silence_ms": self.settings.get_int("vad-min-silence-ms"),
             "vad_speech_pad_ms": self.settings.get_int("vad-speech-pad-ms"),
         }
+        # Custom words steer decoding as well as correcting it afterwards:
+        # the fuzzy pass can only repair near misses.
+        prompt = vocabulary_prompt(self.settings.get_strv("custom-words"))
+        if prompt:
+            options["initial_prompt"] = prompt
         if not self.transcriber.transcribe(
             audio, model_path=self.models.path_for(model), **options
         ):
@@ -313,7 +330,17 @@ class DictationController:
         self._partial.clear()
 
         if not cleaned:
-            self._set_state(State.IDLE, "nothing was said")
+            if self._peak_level < SILENT_PEAK_LEVEL:
+                # Not a mumble: the microphone delivered (near) silence.
+                # Worth telling the user even with the window closed.
+                if self.notifier:
+                    self.notifier.notify(
+                        "scribe-error", "No speech heard",
+                        "Check the microphone in Preferences.", priority="normal",
+                    )
+                self._set_state(State.IDLE, NO_SPEECH_HEARD)
+            else:
+                self._set_state(State.IDLE, NOTHING_RECOGNIZED)
             return
 
         self.last_text = cleaned

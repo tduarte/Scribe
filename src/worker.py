@@ -139,6 +139,8 @@ class Engine:
 
         language = msg.get("language") or "auto"
         params = {"language": language, "translate": bool(msg.get("translate"))}
+        if msg.get("initial_prompt"):
+            params["initial_prompt"] = str(msg["initial_prompt"])
         if msg.get("vad") and msg.get("vad_model"):
             params["vad"] = True
             params["vad_model_path"] = msg["vad_model"]
@@ -180,8 +182,22 @@ def _protect_stdout() -> None:
     sys.stdout = sys.stderr
 
 
+# How much to lower the worker's priority. A CPU decode keeps every core busy
+# for seconds; audio capture and the desktop should win those cores back.
+# whisper.cpp's compute threads are created later and inherit it.
+NICE_INCREMENT = 5
+
+
+def _lower_priority() -> None:
+    try:
+        os.nice(NICE_INCREMENT)
+    except OSError as exc:
+        log(f"could not lower the worker's priority: {exc}")
+
+
 def main() -> int:
     _protect_stdout()
+    _lower_priority()
     engine = Engine()
     emit(event="ready", pid=os.getpid())
 
