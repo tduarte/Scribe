@@ -281,6 +281,8 @@
 
     .cta { margin-top: 1.25rem; text-align: center; }
     .note { margin: 1rem 0 0; font-size: .92rem; color: var(--dim); }
+    .note a { color: inherit; text-underline-offset: 3px; }
+    .note a:hover { color: var(--ink); }
     .note code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
     .req { margin: .45rem 0 0; font-size: .86rem; color: var(--dim); }
 
@@ -524,7 +526,7 @@
             <span class="word">and speak</span>
           </div>
           <div class="level" aria-hidden="true"><i></i></div>
-          <a class="record" href="scribe.flatpakref" aria-label="Install for GNOME">
+          <a class="record" href="flatpak+https://dl.flatpark.org/io.github.tduarte.Scribe.flatpakref" aria-label="Install for GNOME">
             <span class="lbl-start" aria-hidden="true">Start Dictating</span>
             <span class="lbl-stop" aria-hidden="true">Stop</span>
             <span class="lbl-install" aria-hidden="true">Install for GNOME</span>
@@ -546,7 +548,7 @@
         <span class="hbtn"><svg viewBox="0 0 16 16"><use href="#i-close"/></svg></span>
       </div>
       <div class="term-body">
-        <span class="prompt">$</span><span class="caret"></span><code class="cmd">flatpak install --user @URL@/scribe.flatpakref</code>
+        <span class="prompt">$</span><span class="caret"></span><code class="cmd">flatpak install --user https://dl.flatpark.org/io.github.tduarte.Scribe.flatpakref</code>
       </div>
     </div>
 
@@ -559,7 +561,8 @@
   </div>
 
   <div class="cta">
-    <p class="note">Or run the command above. Updates arrive with <code>flatpak update</code> and through GNOME Software.</p>
+    <p class="note">Or run the command above. Both install from <a href="https://flatpark.org/apps/io.github.tduarte.Scribe/">FlatPark</a>, and updates arrive with <code>flatpak update</code> and through GNOME Software.</p>
+    <p class="note">Button did nothing? <a href="https://dl.flatpark.org/io.github.tduarte.Scribe.flatpakref">Download the .flatpakref</a> and open it.</p>
     <p class="req">Needs GNOME 48 or newer, on Wayland.</p>
   </div>
 

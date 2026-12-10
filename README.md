@@ -10,6 +10,8 @@ into whatever application you were using.
 
 [![CI](https://github.com/tduarte/Scribe/actions/workflows/ci.yml/badge.svg)](https://github.com/tduarte/Scribe/actions/workflows/ci.yml)
 
+[![Get it on FlatPark](https://flatpark.org/badges/get-it-on-flatpark.svg)](https://flatpark.org/apps/io.github.tduarte.Scribe/)
+
 <img src="data/screenshots/main.png" width="720" alt="Scribe's main window, showing the shortcut to hold and the active model">
 
 </div>
@@ -43,15 +45,29 @@ faster, so the GPU only starts paying off from `small` upwards.
 
 ## Installing
 
+Scribe is published on [FlatPark](https://flatpark.org/apps/io.github.tduarte.Scribe/).
+With [Flatpak set up](https://flatpak.org/setup/), add FlatPark and Flathub
+(which provides the GNOME runtime), then install:
+
 ```bash
-flatpak install --user https://tduarte.github.io/Scribe/scribe.flatpakref
+flatpak remote-add --user --if-not-exists flatpark https://dl.flatpark.org/flatpark.flatpakrepo
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user flatpark io.github.tduarte.Scribe
 ```
 
-This adds Scribe's own Flatpak repository, so updates arrive with
-`flatpak update` and through GNOME Software. The GNOME runtime comes from
-Flathub. Each [release](https://github.com/tduarte/Scribe/releases) also carries
-a single-file `scribe.flatpak`, which installs the same build but does not
-update.
+Or download the
+[`.flatpakref`](https://dl.flatpark.org/io.github.tduarte.Scribe.flatpakref) and
+open it with your software installer. Updates arrive with `flatpak update` and
+through GNOME Software.
+
+The first run explains the two permissions GNOME is about to ask for (the
+global shortcut, and the Remote Desktop grant used for pasting) before
+requesting each one, then asks which speech model to download. Models are stored
+in `~/.var/app/io.github.tduarte.Scribe/data/models/` and verified by sha256.
+
+If you installed Scribe before it was on FlatPark, run
+`flatpak uninstall io.github.tduarte.Scribe` first. Your settings, history and
+models are kept.
 
 ## Building
 
@@ -64,11 +80,6 @@ flatpak run io.github.tduarte.Scribe
 `org.flatpak.Builder` is flatpak-builder packaged as a Flatpak, so the build
 needs nothing from the host beyond Flatpak itself and is the same version
 everywhere.
-
-The first run explains the two permissions GNOME is about to ask for (the
-global shortcut, and the Remote Desktop grant used for pasting) before
-requesting each one, then asks which speech model to download. Models are stored
-in `~/.var/app/io.github.tduarte.Scribe/data/models/` and verified by sha256.
 
 ## Using it
 
