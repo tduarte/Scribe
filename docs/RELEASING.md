@@ -63,6 +63,25 @@ gh api -X POST repos/tduarte/Scribe/environments/github-pages/deployment-branch-
 Without the rule the `pages` job fails with "Tag "v…" is not allowed to deploy
 to github-pages due to environment protection rules".
 
+## Choosing a version number
+
+Versions are `MAJOR.MINOR.PATCH`, and the tag is the same number with a `v` in
+front.
+
+- **PATCH** (0.2.1 → 0.2.2) for releases that are mostly fixes, with
+  improvements small enough that nobody has to learn anything new.
+- **MINOR** (0.2.x → 0.3.0) when the release changes how Scribe feels to use:
+  a feature people will notice, a new setting or mode, or a change to existing
+  behaviour.
+- **MINOR at least** when the manifest moves to a new GNOME runtime. Users
+  download the new runtime with the update, and FlatPark's package has to move
+  in the same update, so it should never arrive in a patch release.
+- **MAJOR** stays at 0 until Scribe is declared stable. Leaving 0 is a
+  decision about the project, not about one release.
+
+When a release could go either way, the release notes help decide: if they
+open with "What's new" rather than fixes, it is probably a minor release.
+
 ## Cutting a release
 
 1. Set the version in `meson.build` and add the `<release>` entry to
