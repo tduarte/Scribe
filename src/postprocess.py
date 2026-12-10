@@ -67,6 +67,30 @@ _SPACE_BEFORE_PUNCT = re.compile(r"\s+([,.;:!?%])")
 _REPEATED_SPACE = re.compile(r"[ \t]{2,}")
 
 
+def _is_wide(ch: str) -> bool:
+    """True for CJK and other scripts written without spaces between words."""
+    return unicodedata.east_asian_width(ch) in ("W", "F")
+
+
+def join_segments(texts) -> str:
+    """Join Whisper's segments into one transcript.
+
+    whisper.cpp usually starts a segment with a space, but not always, and a
+    plain join then runs sentences together ("country.Ask"). Add a space where
+    neither side has one, except between wide (CJK) characters and before
+    closing punctuation.
+    """
+    out = ""
+    for text in texts:
+        if not text:
+            continue
+        if out and not out[-1].isspace() and not text[0].isspace():
+            if not (_is_wide(out[-1]) or _is_wide(text[0]) or text[0] in ",.;:!?)]}%"):
+                out += " "
+        out += text
+    return out
+
+
 def strip_non_speech(text: str) -> str:
     """Remove Whisper's non-speech annotations."""
     return _NON_SPEECH.sub(" ", text)

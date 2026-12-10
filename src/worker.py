@@ -162,7 +162,9 @@ class Engine:
         segments = self.model.transcribe(
             audio, new_segment_callback=on_segment, **params
         )
-        text = "".join(getattr(s, "text", "") for s in segments)
+        from postprocess import join_segments
+
+        text = join_segments(getattr(s, "text", "") for s in segments)
 
         emit(
             event="result",
