@@ -94,9 +94,10 @@ also where you can quit it.
 
 ## Notable behaviour worth knowing
 
-- **GNOME never sends a key-up for global shortcuts.** It forwards keyboard
+- **GNOME 50 never sends a key-up for global shortcuts.** It forwards keyboard
   auto-repeat as repeated `Activated` signals and no `Deactivated` at all, so
-  "release" is reconstructed from the timing. Details and measurements in
+  "release" is reconstructed from the timing. GNOME 51 does send
+  `Deactivated`. Details and measurements in
   [docs/PORTAL-FINDINGS.md](docs/PORTAL-FINDINGS.md).
 - **Text is pasted, not typed.** mutter resolves synthetic keysyms against your
   active keyboard layout and silently drops anything not on it, which truncates
@@ -108,6 +109,22 @@ also where you can quit it.
   each shortcut in turn and stops as soon as something reads the clipboard.
 - **Consent is asked once.** The RemoteDesktop grant is persisted with a restore
   token, so dictation does not prompt every session.
+
+## Known limitations
+
+Dictation landed on the first try in nearly every app tested, including
+browsers, Electron apps, terminals, office suites and IDEs. Where it doesn't
+land, the text stays on the clipboard. The full results are in
+[docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
+- **Emacs** doesn't paste: none of the shortcuts Scribe sends pastes there by
+  default. Press Ctrl+Y, or bind the Paste key to `clipboard-yank`.
+- **Non-Latin layouts** such as Russian: apps that only paste with Ctrl+V or
+  Ctrl+Shift+V (Kate, Konsole, the Shell search) don't receive the text.
+- **Keys still held when the paste is sent** break it. With push-to-talk,
+  release the whole shortcut together.
+- **Recordings stop at 60 seconds.** In toggle mode, the next press after that
+  starts a new recording.
 
 ## Development
 
