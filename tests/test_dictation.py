@@ -424,7 +424,38 @@ class TestResults:
         ctl.on_result("hello world", "en", 10)
         assert p["injector"].copied == ["Hello world"]
         assert p["injector"].pasted == []
-        assert p["notifier"].sent
+        assert [s[:2] for s in p["notifier"].sent] == [
+            ("scribe-transcript", "Copied to clipboard")
+        ]
+
+    def test_failed_clipboard_copy_does_not_claim_success(self):
+        ctl, p, _ = build(
+            settings=FakeSettings(**{"output-mode": "clipboard"}),
+            injector=FakeInjector(ok=False,
+                                  error="clipboard access was not granted"),
+        )
+        ctl.on_shortcut_press(); ctl.on_shortcut_release()
+        ctl.on_result("hello world", "en", 10)
+        assert ctl.state is State.IDLE
+        assert ctl.last_error == "clipboard access was not granted"
+        assert p["notifier"].sent == [
+            ("scribe-error", "Dictation failed",
+             "clipboard access was not granted")
+        ]
+
+    def test_clipboard_notification_waits_for_the_copy(self):
+        # A real copy answers later, through the portal. Nothing may say
+        # "Copied" before it does.
+        injector = FakeInjector(hang=True)
+        ctl, p, _ = build(settings=FakeSettings(**{"output-mode": "clipboard"}),
+                          injector=injector)
+        ctl.on_shortcut_press(); ctl.on_shortcut_release()
+        ctl.on_result("hello world", "en", 10)
+        assert p["notifier"].sent == []
+        injector.pending(True, "")
+        assert [s[:2] for s in p["notifier"].sent] == [
+            ("scribe-transcript", "Copied to clipboard")
+        ]
 
     def test_injection_failure_is_surfaced(self):
         ctl, p, _ = build(injector=FakeInjector(ok=False, error="denied"))

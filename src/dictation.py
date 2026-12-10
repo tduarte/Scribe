@@ -380,16 +380,18 @@ class DictationController:
             if ok:
                 self.player.play(sounds.DONE)
                 self._set_state(State.IDLE, "delivered")
+                if mode == "clipboard" and self.notifier:
+                    # Only now: the copy can still fail after copy_only
+                    # returns, for example when the clipboard grant is refused.
+                    preview = text if len(text) <= 80 else text[:77] + "..."
+                    self.notifier.notify(
+                        "scribe-transcript", "Copied to clipboard", preview
+                    )
             else:
                 self._fail(error or "Could not insert the text.")
 
         if mode == "clipboard":
             self.injector.copy_only(text, on_done=done)
-            if self.notifier:
-                preview = text if len(text) <= 80 else text[:77] + "..."
-                self.notifier.notify(
-                    "scribe-transcript", "Copied to clipboard", preview
-                )
             return
 
         if self._focus_is_own_window and self._focus_is_own_window():
