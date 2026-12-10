@@ -279,3 +279,54 @@ def test_the_portal_dying_while_idle_is_a_no_op():
     inj.session = None
     inj._on_portal_vanished()   # must not touch anything else
     assert inj.session is None
+
+
+
+class _ReadingBus:
+    """SelectionRead stand-in: counts calls and fails like mutter would."""
+
+    def __init__(self):
+        self.reads = 0
+
+    def call_with_unix_fd_list_sync(self, *args):
+        self.reads += 1
+        raise GLib.Error("Internal error")
+
+
+def _injector_with_bus():
+    inj = TextInjector.__new__(TextInjector)
+    inj.session = "/session"
+    inj._payload = b"what we are serving"
+    inj._owns_selection = False
+    bus = _ReadingBus()
+    inj.portal = type("Portal", (), {"bus": bus})()
+    return inj, bus
+
+
+def test_our_own_selection_is_saved_from_what_we_serve():
+    # The second dictation in a row: our restore still owns the clipboard,
+    # and mutter refuses to let a session read its own selection. Saving
+    # nothing would leave the dictation on the clipboard instead of the
+    # user's text.
+    inj, bus = _injector_with_bus()
+    inj._on_owner_changed("/session", {"session_is_owner": True})
+    got = []
+    inj._read_selection(got.append)
+    assert got == [b"what we are serving"]
+    assert bus.reads == 0
+
+
+def test_once_another_app_copies_the_clipboard_is_read_again():
+    inj, bus = _injector_with_bus()
+    inj._on_owner_changed("/session", {"session_is_owner": True})
+    inj._on_owner_changed("/session", {"session_is_owner": False})
+    got = []
+    inj._read_selection(got.append)
+    assert bus.reads == 1
+    assert got == [None]   # the stand-in read fails
+
+
+def test_owner_changes_for_other_sessions_are_ignored():
+    inj, _ = _injector_with_bus()
+    inj._on_owner_changed("/someone-else", {"session_is_owner": True})
+    assert inj._owns_selection is False
