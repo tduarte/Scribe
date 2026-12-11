@@ -24,3 +24,6 @@ design/
 offline-build/
 offline-x/
 scribe-signing-key.asc
+
+# End-to-end evidence from tests/e2e/run.sh
+tests/e2e/results/

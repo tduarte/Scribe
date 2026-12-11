@@ -140,6 +140,16 @@ distrobox enter Scribe -- sudo dnf install -y \
 distrobox enter Scribe -- python3 -m pytest tests -q
 ```
 
+Before a PR that touches dictation, typing, the worker or the manifest, and
+before a release, run the end-to-end cases. They build the working tree,
+install it in a GNOME OS virtual machine and dictate into Text Editor and
+Console through a virtual microphone. They run locally, not in CI;
+[`tests/e2e/README.md`](tests/e2e/README.md) covers the VM they need.
+
+```bash
+E2E_SSH="$HOME/VMs/scribe-gnomeos/ssh.sh" tests/e2e/run.sh
+```
+
 The portal spikes in `spikes/` are runnable against a built Flatpak and are how
 the findings above were established:
 
