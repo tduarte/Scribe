@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.scribe-indicator"
+          path="/org/gnome/shell/extensions/scribe-indicator/">
+    <key name="position" type="(dd)">
+      <default>(-1.0, -1.0)</default>
+      <summary>Where the indicator sits</summary>
+      <description>
+        The indicator's centre as a fraction of the monitor's work area, from
+        the top left. Negative values place it at the bottom centre.
+      </description>
+    </key>
+  </schema>
+</schemalist>

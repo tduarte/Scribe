@@ -17,6 +17,7 @@ install_data(
     'audio.py',
     'dictation.py',
     'history.py',
+    'indicator.py',
     'models.py',
     'postprocess.py',
     'relative_time.py',

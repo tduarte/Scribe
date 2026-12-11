@@ -4,6 +4,7 @@ build-flathub/
 build-dir/
 repo/
 _build/
+_build-extension/
 __pycache__/
 *.pyc
 .venv/

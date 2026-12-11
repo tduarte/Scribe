@@ -242,6 +242,13 @@ class PreferencesDialog(Adw.PreferencesDialog):
         volume.set_title("Sound volume")
         s.bind("sound-volume", volume, "value", Gio.SettingsBindFlags.DEFAULT)
         mic.add(volume)
+
+        indicator = Adw.SwitchRow(
+            title="Show a recording indicator",
+            subtitle="Needs the Scribe Indicator extension for GNOME Shell",
+        )
+        s.bind("show-indicator", indicator, "active", Gio.SettingsBindFlags.DEFAULT)
+        mic.add(indicator)
         page.add(mic)
 
         recog = Adw.PreferencesGroup(title="Recognition")

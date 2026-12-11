@@ -87,10 +87,19 @@ Hold your shortcut, speak, release. A rising chime means Scribe is listening and
 a falling one means it is transcribing; GNOME also shows its own microphone
 indicator in the top bar while recording.
 
-There is no floating overlay, because GNOME cannot host one — see
-[docs/PORTAL-FINDINGS.md](docs/PORTAL-FINDINGS.md). Scribe appears under
-**Quick Settings → Background Apps** with its current state instead, which is
-also where you can quit it.
+Scribe also appears under **Quick Settings → Background Apps** with its current
+state, which is where you can quit it.
+
+### Recording indicator
+
+For a floating indicator, install the **Scribe Indicator** extension for GNOME
+Shell, from [`extension/`](extension/README.md). It shows a live level meter
+while you speak, then a spinner while Scribe transcribes, and a short message
+when nothing was recognized. Click it to stop recording, or drag it to move it.
+GNOME gives apps no way to float a window without it taking the keyboard focus,
+which would send the paste to the wrong place, so the indicator has to be drawn
+by the shell itself. See [docs/PORTAL-FINDINGS.md](docs/PORTAL-FINDINGS.md).
+**Show a recording indicator** in Scribe's preferences turns it off.
 
 ## Notable behaviour worth knowing
 

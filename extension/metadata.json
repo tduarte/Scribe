@@ -1,0 +1,8 @@
+{
+  "uuid": "scribe-indicator@tduarte.github.io",
+  "name": "Scribe Indicator",
+  "description": "Shows when Scribe, the offline dictation app, is listening: a live level meter while you speak, then progress while it transcribes, and a short message if nothing was recognized. Click the indicator to stop recording, or drag it to move it.\n\nNeeds Scribe itself: https://flatpark.org/apps/io.github.tduarte.Scribe/",
+  "shell-version": ["51"],
+  "url": "https://github.com/tduarte/Scribe",
+  "settings-schema": "org.gnome.shell.extensions.scribe-indicator"
+}

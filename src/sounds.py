@@ -2,7 +2,8 @@
 
 GNOME gives us no way to draw a recording overlay (mutter implements no
 layer-shell, and any normal window would steal focus and break paste-back), so
-sound is the primary feedback channel. GTK's MediaFile plays these through the
+sound is the primary feedback channel. The optional Scribe Indicator extension
+draws one inside the shell instead; see src/indicator.py. GTK's MediaFile plays these through the
 GStreamer already in the runtime, so this costs no dependency.
 """
 

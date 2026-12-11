@@ -25,6 +25,7 @@ import audio  # noqa: E402
 import sounds  # noqa: E402
 from dictation import DictationController, State  # noqa: E402
 from history import History  # noqa: E402
+from indicator import IndicatorService  # noqa: E402
 from models import ModelStore  # noqa: E402
 from portals.background import BackgroundManager  # noqa: E402
 from portals.base import PortalError  # noqa: E402
@@ -69,6 +70,15 @@ class ScribeApplication(Adw.Application):
         self._start_hidden = False
         self.shortcut_error: str = ""
         self.injector_error: str = ""
+        # Exported while the application is registered on the bus, which
+        # happens before do_startup, so it has to exist from the start.
+        self.indicator = IndicatorService(
+            enabled=self.settings.get_boolean("show-indicator")
+        )
+        self.settings.connect(
+            "changed::show-indicator",
+            lambda s, k: self.indicator.set_enabled(s.get_boolean(k)),
+        )
 
         self.add_main_option_entries(self._options())
         self._add_actions()
@@ -149,6 +159,21 @@ class ScribeApplication(Adw.Application):
         self.set_accels_for_action("app.quit", ["<Control>q"])
 
     # -- lifecycle -------------------------------------------------------
+
+    def do_dbus_register(self, connection: Gio.DBusConnection, object_path: str) -> bool:
+        if not Adw.Application.do_dbus_register(self, connection, object_path):
+            return False
+        try:
+            self.indicator.register(connection, object_path)
+        except GLib.Error as exc:
+            # The indicator is an extra; failing to export it must not stop
+            # the application from starting.
+            log.warning("could not export the indicator interface: %s", exc.message)
+        return True
+
+    def do_dbus_unregister(self, connection: Gio.DBusConnection, object_path: str) -> None:
+        self.indicator.unregister()
+        Adw.Application.do_dbus_unregister(self, connection, object_path)
 
     def do_startup(self) -> None:
         Adw.Application.do_startup(self)
@@ -395,6 +420,9 @@ class ScribeApplication(Adw.Application):
 
     def _on_state(self, state: State, detail: str) -> None:
         self._update_status(state)
+        self.indicator.set_state(
+            state, detail, output_mode=self.settings.get_string("output-mode")
+        )
         if self.window:
             self.window.on_state(state, detail)
 
@@ -403,6 +431,7 @@ class ScribeApplication(Adw.Application):
             self.window.on_partial(text)
 
     def _on_level(self, level: float) -> None:
+        self.indicator.level(level)
         if self.window:
             self.window.on_level(level)
 
