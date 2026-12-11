@@ -1,7 +1,10 @@
 # Agent notes
 
 Start with the [README](README.md): building with `org.flatpak.Builder`,
-running the unit tests in a distrobox, and the portal spikes.
+running the unit tests in a distrobox, and the portal spikes. Before a PR that
+touches dictation, typing, the worker or the manifest, run the end-to-end cases
+in the GNOME OS test VM ([`tests/e2e/README.md`](tests/e2e/README.md)) and say
+in the PR whether they passed.
 [`docs/PORTAL-FINDINGS.md`](docs/PORTAL-FINDINGS.md) explains why the shortcut
 and typing work the way they do, and [`docs/RELEASING.md`](docs/RELEASING.md)
 covers releases.
