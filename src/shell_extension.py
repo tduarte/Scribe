@@ -154,7 +154,8 @@ def row_for(status: Status | None, *, show: bool, bundled: bool) -> Row:
     """Install while GNOME Shell doesn't know the extension, a switch once it
     does. `status` is None until the Shell has answered, `show` is the
     show-indicator setting, and the switch is on only when both the setting
-    and the extension are."""
+    and the extension are. When the Shell can't be asked, the switch is the
+    setting alone."""
     if status is None:
         return Row(NEEDS)
     if status is Status.NOT_INSTALLED:
@@ -162,7 +163,10 @@ def row_for(status: Status | None, *, show: bool, bundled: bool) -> Row:
     if status is Status.NEEDS_LOGIN:
         return Row("Log out and back in to finish installing the extension")
     if status is Status.NO_SHELL:
-        return Row("Needs GNOME Shell")
+        # Not GNOME, or a sandbox without --talk-name=org.gnome.Shell.Extensions
+        # (FlatPark's package, until it adds it). An extension installed by
+        # hand still works, so keep the plain switch for the setting.
+        return Row(NEEDS, switch=True, active=show)
     if status is Status.OUT_OF_DATE:
         return Row("The extension does not support this version of GNOME")
     if status is Status.FAILED:

@@ -340,9 +340,10 @@ class PreferencesDialog(Adw.PreferencesDialog):
         def on_toggled(_switch, _pspec):
             nonlocal pending
             on = switch.get_active()
-            # The extension is already where the switch is going: only the
-            # setting changes.
-            if (ext.status is not Status.OFF) != on:
+            # Only the setting changes when the Shell can't be asked, or when
+            # the extension is already where the switch is going.
+            known = ext.status in (Status.OFF, Status.ON, Status.EXTENSIONS_OFF)
+            if known and (ext.status is not Status.OFF) != on:
                 pending = on
                 switch.set_sensitive(False)
 

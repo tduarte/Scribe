@@ -147,7 +147,14 @@ class TestRow:
         row = row_for(None, show=True, bundled=True)
         assert not row.install and not row.switch
 
+    def test_without_the_shell_the_switch_is_the_setting(self):
+        # Not GNOME, or no permission to ask the Shell: an extension installed
+        # by hand still needs its off switch.
+        on = row_for(Status.NO_SHELL, show=True, bundled=True)
+        assert on.switch and on.active and not on.install
+        assert not row_for(Status.NO_SHELL, show=False, bundled=True).active
+
     def test_problems_offer_nothing_to_press(self):
-        for status in (Status.NO_SHELL, Status.OUT_OF_DATE, Status.FAILED):
+        for status in (Status.OUT_OF_DATE, Status.FAILED):
             row = row_for(status, show=True, bundled=True)
             assert not row.install and not row.switch
