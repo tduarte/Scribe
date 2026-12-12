@@ -95,15 +95,14 @@ state, which is where you can quit it.
 For a floating indicator, turn on the **Scribe Indicator** extension for GNOME
 Shell, from [`extension/`](extension/README.md). Scribe sets it up itself: press
 **Install** beside **Show a recording indicator** in its preferences, log out
-and back in, then press **Turn On**. Scribe keeps the extension up to date with
-each release. The extension shows a live level meter
+and back in, and the button becomes a switch: turn it on. Scribe keeps the
+extension up to date with each release. The extension shows a live level meter
 while you speak, then a spinner while Scribe transcribes, and a short message
 when nothing was recognized. Click it to stop recording, or drag it to move it.
 GNOME gives apps no way to float a window without it taking the keyboard focus,
 which would send the paste to the wrong place, so the indicator has to be drawn
 by the shell itself. See [docs/PORTAL-FINDINGS.md](docs/PORTAL-FINDINGS.md).
-Turning off **Show a recording indicator** hides it without removing the
-extension.
+Turning the switch off hides it without removing the extension.
 
 ## Notable behaviour worth knowing
 

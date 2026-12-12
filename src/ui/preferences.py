@@ -244,14 +244,8 @@ class PreferencesDialog(Adw.PreferencesDialog):
         s.bind("sound-volume", volume, "value", Gio.SettingsBindFlags.DEFAULT)
         mic.add(volume)
 
-        # Not an Adw.SwitchRow: its switch comes before any suffix, and the
-        # Install and Turn On buttons read better ahead of it.
         indicator = Adw.ActionRow(title="Show a recording indicator")
         self._setup_indicator_row(indicator)
-        switch = Gtk.Switch(valign=Gtk.Align.CENTER)
-        s.bind("show-indicator", switch, "active", Gio.SettingsBindFlags.DEFAULT)
-        indicator.add_suffix(switch)
-        indicator.set_activatable_widget(switch)
         mic.add(indicator)
         page.add(mic)
 
@@ -297,37 +291,67 @@ class PreferencesDialog(Adw.PreferencesDialog):
         return page
 
     def _setup_indicator_row(self, row: Adw.ActionRow) -> None:
-        """Say whether the extension that draws the indicator is set up, and
-        offer the next step: Install, then log out and in, then Turn On."""
+        """Install while GNOME Shell doesn't know the extension, then a switch.
+
+        The switch is on when the extension is on and the show-indicator
+        setting is true. Turning it on sets the setting and, if the extension
+        is off, asks the Shell to enable it; turning it off only clears the
+        setting, which hides the indicator without touching the Shell.
+        """
         ext = shell_extension.ShellExtension(self.app.pkgdatadir)
         self.connect("closed", lambda *_: ext.destroy())
+        s = self.settings
 
         install = Gtk.Button(label="Install", valign=Gtk.Align.CENTER)
-        turn_on = Gtk.Button(label="Turn On", valign=Gtk.Align.CENTER)
-        for button in (install, turn_on):
-            button.add_css_class("suggested-action")
-            button.set_visible(False)
-            row.add_suffix(button)
+        install.add_css_class("suggested-action")
+        switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+        for widget in (install, switch):
+            widget.set_visible(False)
+            row.add_suffix(widget)
+        # While the Shell turns the extension on, the switch stays on rather
+        # than snapping back: the Shell enables it a moment after replying.
+        turning_on = False
 
-        S = shell_extension.Status
-        needs = "Needs the Scribe Indicator extension for GNOME Shell"
-        subtitles = {
-            S.NO_SHELL: needs,
-            S.NOT_INSTALLED: needs,
-            S.NEEDS_LOGIN: "Log out and back in to finish installing the extension",
-            S.OFF: "The Scribe Indicator extension is turned off",
-            S.ON: "Shown on screen while you dictate",
-            S.EXTENSIONS_OFF: "Extensions are turned off in GNOME",
-            S.OUT_OF_DATE: "The extension does not support this version of GNOME",
-            S.FAILED: "The extension ran into a problem",
-        }
+        def stop_turning_on():
+            nonlocal turning_on
+            turning_on = False
+            switch.set_sensitive(True)
+            update()
+            return GLib.SOURCE_REMOVE
 
         def update(*_):
-            status = ext.status if ext.ready else None
-            row.set_subtitle(subtitles.get(status, needs))
-            # Installing needs this build's copy, and the Shell to turn it on.
-            install.set_visible(status is S.NOT_INSTALLED and ext.bundled)
-            turn_on.set_visible(status is S.OFF)
+            if turning_on and ext.status is not shell_extension.Status.OFF:
+                stop_turning_on()
+                return
+            shown = shell_extension.row_for(
+                ext.status if ext.ready else None,
+                show=s.get_boolean("show-indicator"), bundled=ext.bundled,
+            )
+            row.set_subtitle(shown.subtitle)
+            install.set_visible(shown.install)
+            switch.set_visible(shown.switch)
+            row.set_activatable_widget(switch if shown.switch else None)
+            switch.handler_block(toggled)
+            switch.set_active(shown.active or turning_on)
+            switch.handler_unblock(toggled)
+
+        def on_toggled(_switch, _pspec):
+            nonlocal turning_on
+            on = switch.get_active()
+            if on and ext.status is shell_extension.Status.OFF:
+                turning_on = True
+                switch.set_sensitive(False)
+
+                def done(error):
+                    if error:
+                        self.add_toast(Adw.Toast(title=f"Could not turn on the extension: {error}"))
+                        stop_turning_on()
+                    else:
+                        # In case the Shell's state never arrives.
+                        GLib.timeout_add_seconds(3, lambda: turning_on and stop_turning_on())
+
+                ext.turn_on(done)
+            s.set_boolean("show-indicator", on)
 
         def on_install(_button):
             try:
@@ -335,19 +359,11 @@ class PreferencesDialog(Adw.PreferencesDialog):
             except OSError as exc:
                 self.add_toast(Adw.Toast(title=f"Could not install the extension: {exc.strerror or exc}"))
 
-        def on_turn_on(button):
-            button.set_sensitive(False)
-
-            def done(error):
-                button.set_sensitive(True)
-                if error:
-                    self.add_toast(Adw.Toast(title=f"Could not turn on the extension: {error}"))
-
-            ext.turn_on(done)
-
+        toggled = switch.connect("notify::active", on_toggled)
         install.connect("clicked", on_install)
-        turn_on.connect("clicked", on_turn_on)
         ext.connect("changed", update)
+        handler = s.connect("changed::show-indicator", update)
+        self.connect("closed", lambda *_: s.disconnect(handler))
         update()
 
     # -- Text ------------------------------------------------------------

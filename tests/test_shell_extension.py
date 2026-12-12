@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 from pathlib import Path
 
 import shell_extension as se
-from shell_extension import Status, copy_extension, is_installed, status_for
+from shell_extension import Row, Status, copy_extension, is_installed, row_for, status_for
 
 
 def make_source(root: Path) -> Path:
@@ -118,3 +118,36 @@ class TestStatus:
     def test_problems(self):
         assert status_for({"state": 4.0}, installed=True) is Status.OUT_OF_DATE
         assert status_for({"state": 3.0}, installed=True) is Status.FAILED
+
+
+class TestRow:
+    def test_install_until_the_shell_knows_it(self):
+        row = row_for(Status.NOT_INSTALLED, show=True, bundled=True)
+        assert row.install and not row.switch
+
+    def test_no_install_button_without_a_bundled_copy(self):
+        row = row_for(Status.NOT_INSTALLED, show=True, bundled=False)
+        assert not row.install and not row.switch
+
+    def test_waiting_for_the_login_offers_nothing_to_press(self):
+        row = row_for(Status.NEEDS_LOGIN, show=True, bundled=True)
+        assert row == Row("Log out and back in to finish installing the extension")
+
+    def test_a_switch_once_the_shell_knows_it(self):
+        for status in (Status.OFF, Status.ON):
+            row = row_for(status, show=True, bundled=True)
+            assert row.switch and not row.install
+
+    def test_the_switch_is_on_only_when_both_are(self):
+        assert row_for(Status.ON, show=True, bundled=True).active
+        assert not row_for(Status.ON, show=False, bundled=True).active
+        assert not row_for(Status.OFF, show=True, bundled=True).active
+
+    def test_before_the_shell_answers_nothing_is_offered(self):
+        row = row_for(None, show=True, bundled=True)
+        assert not row.install and not row.switch
+
+    def test_problems_offer_nothing_to_press(self):
+        for status in (Status.NO_SHELL, Status.OUT_OF_DATE, Status.FAILED):
+            row = row_for(status, show=True, bundled=True)
+            assert not row.install and not row.switch

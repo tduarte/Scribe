@@ -8,8 +8,8 @@ the extension stays in step with the app.
 
 GNOME Shell only looks for extensions when the session starts, and turns on
 only extensions it has loaded, so an install finishes at the next login. After
-that, Turn On asks the Shell to enable it through org.gnome.Shell.Extensions,
-the session service GNOME's own Extensions app uses.
+that, the row's switch asks the Shell to enable it, if it is off, through
+org.gnome.Shell.Extensions, the session service GNOME's own Extensions app uses.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from __future__ import annotations
 import enum
 import logging
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 from gi.repository import Gio, GLib, GObject
@@ -134,6 +135,42 @@ def refresh_installed(pkgdatadir: str) -> None:
             log.info("updated the indicator extension in %s", target)
     except OSError as exc:
         log.warning("could not update the indicator extension: %s", exc)
+
+
+@dataclass(frozen=True)
+class Row:
+    """What the preferences row shows."""
+
+    subtitle: str
+    install: bool = False  # the Install button
+    switch: bool = False   # the on/off switch
+    active: bool = False   # where the switch sits
+
+
+NEEDS = "Needs the Scribe Indicator extension for GNOME Shell"
+
+
+def row_for(status: Status | None, *, show: bool, bundled: bool) -> Row:
+    """Install while GNOME Shell doesn't know the extension, a switch once it
+    does. `status` is None until the Shell has answered, `show` is the
+    show-indicator setting, and the switch is on only when both the setting
+    and the extension are."""
+    if status is None:
+        return Row(NEEDS)
+    if status is Status.NOT_INSTALLED:
+        return Row(NEEDS, install=bundled)
+    if status is Status.NEEDS_LOGIN:
+        return Row("Log out and back in to finish installing the extension")
+    if status is Status.NO_SHELL:
+        return Row("Needs GNOME Shell")
+    if status is Status.OUT_OF_DATE:
+        return Row("The extension does not support this version of GNOME")
+    if status is Status.FAILED:
+        return Row("The extension ran into a problem")
+    if status is Status.EXTENSIONS_OFF:
+        return Row("Extensions are turned off in GNOME", switch=True, active=show)
+    return Row("Shows what Scribe is doing while you dictate",
+               switch=True, active=show and status is Status.ON)
 
 
 class ShellExtension(GObject.Object):

@@ -44,7 +44,9 @@ Scribe's Flatpak carries a copy of the extension, and its preferences install
 it: **Install** beside **Show a recording indicator** copies it into
 `~/.local/share/gnome-shell/extensions/scribe-indicator@tduarte.github.io`.
 GNOME Shell only looks for new extensions when you log in, so log out and back
-in, then press **Turn On** in the same place. Each time Scribe starts, it
+in. The button is then a switch: turning it on asks GNOME Shell to enable the
+extension, if it is off. Turning it off only hides the indicator, and leaves
+the extension on. Each time Scribe starts, it
 brings that copy up to date with its own version, and GNOME Shell runs the new
 code from the next login. See [`src/shell_extension.py`](../src/shell_extension.py).
 
