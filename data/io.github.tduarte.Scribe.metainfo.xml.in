@@ -85,6 +85,21 @@
   <translation type="gettext">scribe</translation>
 
   <releases>
+    <release version="0.3.0" date="2026-12-11">
+      <description>
+        <p>
+          Scribe can now show you when it is listening, with a small indicator
+          on screen that never takes the focus from the app you are dictating
+          into.
+        </p>
+        <p>New in this release:</p>
+        <ul>
+          <li>While you dictate, an indicator at the bottom of the screen shows a live level meter, then a spinner while Scribe transcribes, and a short message when nothing was recognized</li>
+          <li>Click the indicator to stop recording, or use its button to cancel. Drag it anywhere and it stays there</li>
+          <li>The indicator is a small GNOME Shell extension that Scribe installs for you: press Install beside “Show a recording indicator” in Preferences, log out and back in, then switch it on</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.2" date="2026-12-09">
       <description>
         <p>

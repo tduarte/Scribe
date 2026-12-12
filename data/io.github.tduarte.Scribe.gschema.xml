@@ -73,6 +73,14 @@
       <default>0.6</default>
       <range min="0.0" max="1.0"/>
     </key>
+    <key name="show-indicator" type="b">
+      <default>true</default>
+      <summary>Show a recording indicator</summary>
+      <description>
+        Drawn by the Scribe Indicator extension for GNOME Shell, which has to be
+        installed separately. Without it, this setting has no effect.
+      </description>
+    </key>
 
     <!-- Model -->
     <key name="active-model" type="s">

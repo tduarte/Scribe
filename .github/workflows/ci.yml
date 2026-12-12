@@ -62,6 +62,11 @@ jobs:
              /tmp/desktop/io.github.tduarte.Scribe.desktop
           desktop-file-validate /tmp/desktop/io.github.tduarte.Scribe.desktop
 
+      - name: Validate the indicator extension's metadata and schema
+        run: |
+          python3 -m json.tool extension/metadata.json > /dev/null
+          glib-compile-schemas --strict --dry-run extension/schemas
+
       # finish-args and cleanup must stay identical between the development and
       # the Flathub manifest -- otherwise the permissions that get reviewed are
       # not the permissions that were tested.
