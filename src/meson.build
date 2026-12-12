@@ -21,6 +21,7 @@ install_data(
     'models.py',
     'postprocess.py',
     'relative_time.py',
+    'shell_extension.py',
     'shortcut_label.py',
     'sounds.py',
     'transcriber.py',

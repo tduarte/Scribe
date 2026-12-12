@@ -26,6 +26,7 @@ import sounds  # noqa: E402
 from dictation import DictationController, State  # noqa: E402
 from history import History  # noqa: E402
 from indicator import IndicatorService  # noqa: E402
+import shell_extension  # noqa: E402
 from models import ModelStore  # noqa: E402
 from portals.background import BackgroundManager  # noqa: E402
 from portals.base import PortalError  # noqa: E402
@@ -192,6 +193,10 @@ class ScribeApplication(Adw.Application):
                               lambda *_: self._enforce_history_policy())
         self.settings.connect("changed::history-retention-days",
                               lambda *_: self._enforce_history_policy())
+
+        # A user who installed the indicator from the preferences gets the
+        # version that matches this build, from the next login.
+        shell_extension.refresh_installed(self.pkgdatadir)
 
         self.player = sounds.SoundPlayer(os.path.join(self.pkgdatadir, "sounds"))
         self.player.enabled = self.settings.get_boolean("sound-feedback")

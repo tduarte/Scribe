@@ -5,6 +5,7 @@ from __future__ import annotations
 from gi.repository import Adw, Gio, GLib, GObject, Gtk
 
 import audio
+import shell_extension
 
 LANGUAGES = [
     ("auto", "Detect automatically"), ("en", "English"), ("pt", "Portuguese"),
@@ -243,11 +244,14 @@ class PreferencesDialog(Adw.PreferencesDialog):
         s.bind("sound-volume", volume, "value", Gio.SettingsBindFlags.DEFAULT)
         mic.add(volume)
 
-        indicator = Adw.SwitchRow(
-            title="Show a recording indicator",
-            subtitle="Needs the Scribe Indicator extension for GNOME Shell",
-        )
-        s.bind("show-indicator", indicator, "active", Gio.SettingsBindFlags.DEFAULT)
+        # Not an Adw.SwitchRow: its switch comes before any suffix, and the
+        # Install and Turn On buttons read better ahead of it.
+        indicator = Adw.ActionRow(title="Show a recording indicator")
+        self._setup_indicator_row(indicator)
+        switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+        s.bind("show-indicator", switch, "active", Gio.SettingsBindFlags.DEFAULT)
+        indicator.add_suffix(switch)
+        indicator.set_activatable_widget(switch)
         mic.add(indicator)
         page.add(mic)
 
@@ -291,6 +295,60 @@ class PreferencesDialog(Adw.PreferencesDialog):
         vad.add(vad_on)
         page.add(vad)
         return page
+
+    def _setup_indicator_row(self, row: Adw.ActionRow) -> None:
+        """Say whether the extension that draws the indicator is set up, and
+        offer the next step: Install, then log out and in, then Turn On."""
+        ext = shell_extension.ShellExtension(self.app.pkgdatadir)
+        self.connect("closed", lambda *_: ext.destroy())
+
+        install = Gtk.Button(label="Install", valign=Gtk.Align.CENTER)
+        turn_on = Gtk.Button(label="Turn On", valign=Gtk.Align.CENTER)
+        for button in (install, turn_on):
+            button.add_css_class("suggested-action")
+            button.set_visible(False)
+            row.add_suffix(button)
+
+        S = shell_extension.Status
+        needs = "Needs the Scribe Indicator extension for GNOME Shell"
+        subtitles = {
+            S.NO_SHELL: needs,
+            S.NOT_INSTALLED: needs,
+            S.NEEDS_LOGIN: "Log out and back in to finish installing the extension",
+            S.OFF: "The Scribe Indicator extension is turned off",
+            S.ON: "Shown on screen while you dictate",
+            S.EXTENSIONS_OFF: "Extensions are turned off in GNOME",
+            S.OUT_OF_DATE: "The extension does not support this version of GNOME",
+            S.FAILED: "The extension ran into a problem",
+        }
+
+        def update(*_):
+            status = ext.status if ext.ready else None
+            row.set_subtitle(subtitles.get(status, needs))
+            # Installing needs this build's copy, and the Shell to turn it on.
+            install.set_visible(status is S.NOT_INSTALLED and ext.bundled)
+            turn_on.set_visible(status is S.OFF)
+
+        def on_install(_button):
+            try:
+                ext.install()
+            except OSError as exc:
+                self.add_toast(Adw.Toast(title=f"Could not install the extension: {exc.strerror or exc}"))
+
+        def on_turn_on(button):
+            button.set_sensitive(False)
+
+            def done(error):
+                button.set_sensitive(True)
+                if error:
+                    self.add_toast(Adw.Toast(title=f"Could not turn on the extension: {error}"))
+
+            ext.turn_on(done)
+
+        install.connect("clicked", on_install)
+        turn_on.connect("clicked", on_turn_on)
+        ext.connect("changed", update)
+        update()
 
     # -- Text ------------------------------------------------------------
 

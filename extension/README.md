@@ -38,7 +38,25 @@ Stopping and cancelling go through the actions every GApplication exports on
 `org.gtk.Actions`: `toggle` and `cancel`. The extension never starts Scribe: it
 calls without auto-start and shows nothing until Scribe is running.
 
-## Building and installing
+## Installing
+
+Scribe's Flatpak carries a copy of the extension, and its preferences install
+it: **Install** beside **Show a recording indicator** copies it into
+`~/.local/share/gnome-shell/extensions/scribe-indicator@tduarte.github.io`.
+GNOME Shell only looks for new extensions when you log in, so log out and back
+in, then press **Turn On** in the same place. Each time Scribe starts, it
+brings that copy up to date with its own version, and GNOME Shell runs the new
+code from the next login. See [`src/shell_extension.py`](../src/shell_extension.py).
+
+For this, Scribe's sandbox can write to that one folder and nowhere else in
+`~/.local/share`, and can talk to `org.gnome.Shell.Extensions`, the service
+GNOME's Extensions app uses, to ask whether the extension is on and to turn it
+on. Because GNOME Shell runs the extension's code outside any sandbox, the
+folder permission means trusting Scribe as much as an app without one.
+Scribe already has that much reach once you let it paste through Remote
+Desktop, which lets it type into any window.
+
+## Building by hand
 
 ```bash
 build-aux/pack-extension.sh

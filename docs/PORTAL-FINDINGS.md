@@ -158,6 +158,21 @@ the extension stops and cancels through the application's existing
 without any `--talk-name` or `--own-name` permission, because Scribe already
 owns its application id on the bus.
 
+Installing the extension from inside the sandbox is a different matter. GNOME
+Shell 51 offers apps two things on `org.gnome.Shell.Extensions`:
+`InstallRemoteExtension`, which only downloads from extensions.gnome.org, and
+`EnableExtension`, which refuses any extension the Shell has not loaded. The
+Shell looks for extensions only when the session starts, and its
+`ReloadExtension` now just returns an error. So without extensions.gnome.org
+the best an app can do is copy the files, leave the user to log in again, and
+then turn the extension on. Scribe copies them with
+`--filesystem=xdg-data/gnome-shell/extensions/<uuid>:create`, which covers only
+its own folder, and turns the extension on with
+`--talk-name=org.gnome.Shell.Extensions` (`src/shell_extension.py`). Both pass
+`flatpak-builder-lint`. One side effect: `:create` makes Flatpak create the
+empty folder whenever Scribe runs, and GNOME Shell skips a folder without a
+`metadata.json`.
+
 ## Non-sandboxed callers
 
 `org.freedesktop.host.portal.Registry` is **not** available on this system, so a

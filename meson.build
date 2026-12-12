@@ -29,6 +29,7 @@ conf.set('pkgdatadir',  pkgdatadir)
 
 subdir('data')
 subdir('src')
+subdir('extension')
 subdir('po')
 
 gnome.post_install(
