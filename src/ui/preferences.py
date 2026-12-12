@@ -294,13 +294,14 @@ class PreferencesDialog(Adw.PreferencesDialog):
         """Install while GNOME Shell doesn't know the extension, then a switch.
 
         The switch is on when the extension is on and the show-indicator
-        setting is true. Turning it on sets the setting and, if the extension
-        is off, asks the Shell to enable it; turning it off only clears the
-        setting, which hides the indicator without touching the Shell.
+        setting is true. It sets both: on asks the Shell to enable the
+        extension and sets the setting, off clears the setting and asks the
+        Shell to disable the extension.
         """
         ext = shell_extension.ShellExtension(self.app.pkgdatadir)
         self.connect("closed", lambda *_: ext.destroy())
         s = self.settings
+        Status = shell_extension.Status
 
         install = Gtk.Button(label="Install", valign=Gtk.Align.CENTER)
         install.add_css_class("suggested-action")
@@ -308,20 +309,21 @@ class PreferencesDialog(Adw.PreferencesDialog):
         for widget in (install, switch):
             widget.set_visible(False)
             row.add_suffix(widget)
-        # While the Shell turns the extension on, the switch stays on rather
-        # than snapping back: the Shell enables it a moment after replying.
-        turning_on = False
+        # While the Shell applies a change, the switch holds the position it
+        # was moved to: the Shell changes the state a moment after replying,
+        # so the first answer can still be the old state.
+        pending: bool | None = None
 
-        def stop_turning_on():
-            nonlocal turning_on
-            turning_on = False
+        def settled():
+            nonlocal pending
+            pending = None
             switch.set_sensitive(True)
             update()
             return GLib.SOURCE_REMOVE
 
         def update(*_):
-            if turning_on and ext.status is not shell_extension.Status.OFF:
-                stop_turning_on()
+            if pending is not None and (ext.status is Status.OFF) != pending:
+                settled()
                 return
             shown = shell_extension.row_for(
                 ext.status if ext.ready else None,
@@ -332,25 +334,28 @@ class PreferencesDialog(Adw.PreferencesDialog):
             switch.set_visible(shown.switch)
             row.set_activatable_widget(switch if shown.switch else None)
             switch.handler_block(toggled)
-            switch.set_active(shown.active or turning_on)
+            switch.set_active(shown.active if pending is None else pending)
             switch.handler_unblock(toggled)
 
         def on_toggled(_switch, _pspec):
-            nonlocal turning_on
+            nonlocal pending
             on = switch.get_active()
-            if on and ext.status is shell_extension.Status.OFF:
-                turning_on = True
+            # The extension is already where the switch is going: only the
+            # setting changes.
+            if (ext.status is not Status.OFF) != on:
+                pending = on
                 switch.set_sensitive(False)
 
                 def done(error):
                     if error:
-                        self.add_toast(Adw.Toast(title=f"Could not turn on the extension: {error}"))
-                        stop_turning_on()
+                        verb = "on" if on else "off"
+                        self.add_toast(Adw.Toast(title=f"Could not turn {verb} the extension: {error}"))
+                        settled()
                     else:
-                        # In case the Shell's state never arrives.
-                        GLib.timeout_add_seconds(3, lambda: turning_on and stop_turning_on())
+                        # In case the Shell's new state never arrives.
+                        GLib.timeout_add_seconds(3, lambda: pending is not None and settled())
 
-                ext.turn_on(done)
+                ext.set_enabled(on, done)
             s.set_boolean("show-indicator", on)
 
         def on_install(_button):

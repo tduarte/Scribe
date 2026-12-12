@@ -167,7 +167,7 @@ Shell looks for extensions only when the session starts, and its
 the best an app can do is copy the files, leave the user to log in again, and
 then turn the extension on. Scribe copies them with
 `--filesystem=xdg-data/gnome-shell/extensions/<uuid>:create`, which covers only
-its own folder, and turns the extension on with
+its own folder, and turns the extension on and off with
 `--talk-name=org.gnome.Shell.Extensions` (`src/shell_extension.py`). Both pass
 `flatpak-builder-lint`. One side effect: `:create` makes Flatpak create the
 empty folder whenever Scribe runs, and GNOME Shell skips a folder without a

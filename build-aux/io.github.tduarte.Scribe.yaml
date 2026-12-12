@@ -34,9 +34,9 @@ finish-args:
   # preferences install it into its own folder of the user's extensions, and
   # only that folder: the rest of ~/.local/share stays out of reach.
   - --filesystem=xdg-data/gnome-shell/extensions/scribe-indicator@tduarte.github.io:create
-  # ...and then ask GNOME Shell to turn it on, through the same service the
-  # Extensions app uses. src/shell_extension.py calls GetExtensionInfo and
-  # EnableExtension, for this extension only.
+  # ...and then ask GNOME Shell to turn it on and off, through the same service
+  # the Extensions app uses. src/shell_extension.py calls GetExtensionInfo,
+  # EnableExtension and DisableExtension, for this extension only.
   - --talk-name=org.gnome.Shell.Extensions
   #
   # Deliberately absent:

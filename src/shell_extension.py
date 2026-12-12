@@ -8,8 +8,8 @@ the extension stays in step with the app.
 
 GNOME Shell only looks for extensions when the session starts, and turns on
 only extensions it has loaded, so an install finishes at the next login. After
-that, the row's switch asks the Shell to enable it, if it is off, through
-org.gnome.Shell.Extensions, the session service GNOME's own Extensions app uses.
+that, the row's switch turns it on and off through org.gnome.Shell.Extensions,
+the session service GNOME's own Extensions app uses.
 """
 
 from __future__ import annotations
@@ -216,8 +216,8 @@ class ShellExtension(GObject.Object):
         copy_extension(self.source, self.target)
         self.emit("changed")
 
-    def turn_on(self, on_done=None) -> None:
-        """Ask the Shell to enable the extension. on_done(error or None)."""
+    def set_enabled(self, on: bool, on_done=None) -> None:
+        """Ask the Shell to turn the extension on or off. on_done(error or None)."""
         if self._proxy is None:
             if on_done:
                 on_done("GNOME Shell is not available")
@@ -228,10 +228,10 @@ class ShellExtension(GObject.Object):
             try:
                 (ok,) = proxy.call_finish(result).unpack()
                 if not ok:
-                    error = "GNOME Shell could not turn it on"
+                    error = f"GNOME Shell could not turn it {'on' if on else 'off'}"
             except GLib.Error as exc:
                 error = exc.message
-            # The Shell enables it from an idle callback, after replying, and
+            # The Shell applies it from an idle callback, after replying, and
             # its service quits two seconds after the last call, so its
             # ExtensionStateChanged may never reach us: ask again shortly.
             self._ask()
@@ -239,7 +239,8 @@ class ShellExtension(GObject.Object):
             if on_done:
                 on_done(error)
 
-        self._proxy.call("EnableExtension", GLib.Variant("(s)", (UUID,)),
+        method = "EnableExtension" if on else "DisableExtension"
+        self._proxy.call(method, GLib.Variant("(s)", (UUID,)),
                          Gio.DBusCallFlags.NONE, -1, self._cancellable, done)
 
     def destroy(self) -> None:

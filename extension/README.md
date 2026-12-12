@@ -8,9 +8,8 @@ A GNOME Shell extension that shows what Scribe is doing while you dictate:
 
 Click the pill to stop recording, or drag it to move it. It remembers where you
 put it, on whichever monitor you are using. **Reset** in the extension's
-preferences puts it back at the bottom centre. To turn the indicator off without
-removing the extension, switch off **Show a recording indicator** in Scribe's
-preferences.
+preferences puts it back at the bottom centre. Switching off **Show a recording
+indicator** in Scribe's preferences turns the extension off.
 
 ## Why an extension
 
@@ -44,9 +43,8 @@ Scribe's Flatpak carries a copy of the extension, and its preferences install
 it: **Install** beside **Show a recording indicator** copies it into
 `~/.local/share/gnome-shell/extensions/scribe-indicator@tduarte.github.io`.
 GNOME Shell only looks for new extensions when you log in, so log out and back
-in. The button is then a switch: turning it on asks GNOME Shell to enable the
-extension, if it is off. Turning it off only hides the indicator, and leaves
-the extension on. Each time Scribe starts, it
+in. The button is then a switch, which turns the extension on and off through
+GNOME Shell. Each time Scribe starts, it
 brings that copy up to date with its own version, and GNOME Shell runs the new
 code from the next login. See [`src/shell_extension.py`](../src/shell_extension.py).
 

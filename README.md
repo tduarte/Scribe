@@ -102,7 +102,7 @@ when nothing was recognized. Click it to stop recording, or drag it to move it.
 GNOME gives apps no way to float a window without it taking the keyboard focus,
 which would send the paste to the wrong place, so the indicator has to be drawn
 by the shell itself. See [docs/PORTAL-FINDINGS.md](docs/PORTAL-FINDINGS.md).
-Turning the switch off hides it without removing the extension.
+Turning the switch off turns the extension off, without removing it.
 
 ## Notable behaviour worth knowing
 
