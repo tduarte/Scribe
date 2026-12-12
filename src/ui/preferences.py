@@ -5,6 +5,7 @@ from __future__ import annotations
 from gi.repository import Adw, Gio, GLib, GObject, Gtk
 
 import audio
+import shell_extension
 
 LANGUAGES = [
     ("auto", "Detect automatically"), ("en", "English"), ("pt", "Portuguese"),
@@ -242,6 +243,10 @@ class PreferencesDialog(Adw.PreferencesDialog):
         volume.set_title("Sound volume")
         s.bind("sound-volume", volume, "value", Gio.SettingsBindFlags.DEFAULT)
         mic.add(volume)
+
+        indicator = Adw.ActionRow(title="Show a recording indicator")
+        self._setup_indicator_row(indicator)
+        mic.add(indicator)
         page.add(mic)
 
         recog = Adw.PreferencesGroup(title="Recognition")
@@ -284,6 +289,88 @@ class PreferencesDialog(Adw.PreferencesDialog):
         vad.add(vad_on)
         page.add(vad)
         return page
+
+    def _setup_indicator_row(self, row: Adw.ActionRow) -> None:
+        """Install while GNOME Shell doesn't know the extension, then a switch.
+
+        The switch is on when the extension is on and the show-indicator
+        setting is true. It sets both: on asks the Shell to enable the
+        extension and sets the setting, off clears the setting and asks the
+        Shell to disable the extension.
+        """
+        ext = shell_extension.ShellExtension(self.app.pkgdatadir)
+        self.connect("closed", lambda *_: ext.destroy())
+        s = self.settings
+        Status = shell_extension.Status
+
+        install = Gtk.Button(label="Install", valign=Gtk.Align.CENTER)
+        install.add_css_class("suggested-action")
+        switch = Gtk.Switch(valign=Gtk.Align.CENTER)
+        for widget in (install, switch):
+            widget.set_visible(False)
+            row.add_suffix(widget)
+        # While the Shell applies a change, the switch holds the position it
+        # was moved to: the Shell changes the state a moment after replying,
+        # so the first answer can still be the old state.
+        pending: bool | None = None
+
+        def settled():
+            nonlocal pending
+            pending = None
+            switch.set_sensitive(True)
+            update()
+            return GLib.SOURCE_REMOVE
+
+        def update(*_):
+            if pending is not None and (ext.status is Status.OFF) != pending:
+                settled()
+                return
+            shown = shell_extension.row_for(
+                ext.status if ext.ready else None,
+                show=s.get_boolean("show-indicator"), bundled=ext.bundled,
+            )
+            row.set_subtitle(shown.subtitle)
+            install.set_visible(shown.install)
+            switch.set_visible(shown.switch)
+            row.set_activatable_widget(switch if shown.switch else None)
+            switch.handler_block(toggled)
+            switch.set_active(shown.active if pending is None else pending)
+            switch.handler_unblock(toggled)
+
+        def on_toggled(_switch, _pspec):
+            nonlocal pending
+            on = switch.get_active()
+            # Only the setting changes when the Shell can't be asked, or when
+            # the extension is already where the switch is going.
+            known = ext.status in (Status.OFF, Status.ON, Status.EXTENSIONS_OFF)
+            if known and (ext.status is not Status.OFF) != on:
+                pending = on
+                switch.set_sensitive(False)
+
+                def done(error):
+                    if error:
+                        verb = "on" if on else "off"
+                        self.add_toast(Adw.Toast(title=f"Could not turn {verb} the extension: {error}"))
+                        settled()
+                    else:
+                        # In case the Shell's new state never arrives.
+                        GLib.timeout_add_seconds(3, lambda: pending is not None and settled())
+
+                ext.set_enabled(on, done)
+            s.set_boolean("show-indicator", on)
+
+        def on_install(_button):
+            try:
+                ext.install()
+            except OSError as exc:
+                self.add_toast(Adw.Toast(title=f"Could not install the extension: {exc.strerror or exc}"))
+
+        toggled = switch.connect("notify::active", on_toggled)
+        install.connect("clicked", on_install)
+        ext.connect("changed", update)
+        handler = s.connect("changed::show-indicator", update)
+        self.connect("closed", lambda *_: s.disconnect(handler))
+        update()
 
     # -- Text ------------------------------------------------------------
 

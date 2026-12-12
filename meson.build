@@ -1,5 +1,5 @@
 project('scribe',
-  version: '0.2.2',
+  version: '0.3.0',
   meson_version: '>= 1.0.0',
   license: 'GPL-3.0-or-later',
   default_options: ['warning_level=2'],
@@ -29,6 +29,7 @@ conf.set('pkgdatadir',  pkgdatadir)
 
 subdir('data')
 subdir('src')
+subdir('extension')
 subdir('po')
 
 gnome.post_install(

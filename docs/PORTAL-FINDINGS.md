@@ -119,14 +119,59 @@ Dumped from the compositor's registry (41 globals total):
 
 - **`zwlr_layer_shell_v1` — absent.** No floating always-on-top overlay is
   possible. Combined with GTK4 dropping `set_focus_on_map`, any feedback window
-  would steal focus and break paste-back into the original app. Hence Scribe
-  uses sound cues plus `Background.SetStatus`, not an overlay.
+  would steal focus and break paste-back into the original app. Hence the
+  recording indicator is a GNOME Shell extension; see below.
 - **`zwp_virtual_keyboard_manager_v1` — absent.** `wtype` cannot work. With
   `/dev/uinput` (ydotool) unavailable to a sandbox, the RemoteDesktop portal is
   the *only* text-injection route on GNOME.
 - `wlr_foreign_toplevel`, `wlr_data_control` — absent.
 
 Present and useful: `xdg_activation_v1`, `zwp_text_input_manager_v3`.
+
+## A recording indicator has to be drawn by the shell
+
+Measured on GNOME OS 51.2 (mutter 51), `focus-new-windows` at its default of
+`smart`. With GNOME Text Editor focused, a GTK4 window mapped from a background
+process without an `xdg_activation` token took the focus **3 times out of 3**
+(`global.display.focus_window` turned to the new window within 0.8 s;
+reproduce with `spikes/spike_focus.py`). That rules out an overlay window
+from Scribe itself, which was option 3 in
+[#17](https://github.com/tduarte/Scribe/issues/17): the paste would land in the
+overlay. Only `strict` mode refuses focus without a token, and mutter's own
+issue tracker discusses changing the default
+([mutter#3486](https://gitlab.gnome.org/GNOME/mutter/-/issues/3486)), so a
+later release may behave differently. Hiding the window just before pasting
+would depend on the compositor handing the focus back in time, and a miss puts
+the transcript in the wrong place.
+
+The other route, option 1, an override-redirect GTK3 window on XWayland, was
+not built: it needs `--socket=x11` for every user, and XWayland windows are
+upscaled, so blurry, under fractional scaling.
+
+So the indicator is a GNOME Shell extension, in `extension/`. The shell's chrome
+never takes the keyboard focus, so clicking or dragging the pill leaves the
+target app focused. This was confirmed in the same VM: after clicking the pill
+to stop a recording, the focus was still on Text Editor, and the transcript
+pasted there. Scribe publishes its state over D-Bus (`src/indicator.py`), and
+the extension stops and cancels through the application's existing
+`org.gtk.Actions`. Signals emitted from inside the sandbox reach the shell
+without any `--talk-name` or `--own-name` permission, because Scribe already
+owns its application id on the bus.
+
+Installing the extension from inside the sandbox is a different matter. GNOME
+Shell 51 offers apps two things on `org.gnome.Shell.Extensions`:
+`InstallRemoteExtension`, which only downloads from extensions.gnome.org, and
+`EnableExtension`, which refuses any extension the Shell has not loaded. The
+Shell looks for extensions only when the session starts, and its
+`ReloadExtension` now just returns an error. So without extensions.gnome.org
+the best an app can do is copy the files, leave the user to log in again, and
+then turn the extension on. Scribe copies them with
+`--filesystem=xdg-data/gnome-shell/extensions/<uuid>:create`, which covers only
+its own folder, and turns the extension on and off with
+`--talk-name=org.gnome.Shell.Extensions` (`src/shell_extension.py`). Both pass
+`flatpak-builder-lint`. One side effect: `:create` makes Flatpak create the
+empty folder whenever Scribe runs, and GNOME Shell skips a folder without a
+`metadata.json`.
 
 ## Non-sandboxed callers
 
