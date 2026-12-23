@@ -1,16 +1,22 @@
 # Releasing
 
 Pushing a `v*` tag runs [release.yml](../.github/workflows/release.yml). It
-builds the tag from the Flathub manifest, signs it, and publishes it in two
+builds the tag from the Flathub manifest for x86_64 and aarch64, each on a
+GitHub runner of that architecture, signs both, and publishes them in two
 places:
 
 - a Flatpak repository on GitHub Pages, at `https://tduarte.github.io/Scribe/`,
-  which is what installs update from;
-- `scribe.flatpak` on the GitHub release for the tag, beside
-  `scribe-flatpark-x86_64.tar.xz`.
+  which is what installs update from. It holds both architectures, and each
+  machine installs its own: the aarch64 commits are copied into the x86_64
+  repository, and signed again, before the site is built;
+- on the GitHub release for the tag, a bundle per architecture,
+  `scribe.flatpak` (x86_64, the name it has always had) and
+  `scribe-aarch64.flatpak`, beside `scribe-flatpark-x86_64.tar.xz` and
+  `scribe-flatpark-aarch64.tar.xz`.
 
-`scribe-flatpark-x86_64.tar.xz` is not a download for people. It is the `/app`
-tree of the same build, for [FlatPark](https://flatpark.org), whose package
+The `scribe-flatpark-*.tar.xz` files are not downloads for people. Each is the
+`/app` tree of that architecture's build, for
+[FlatPark](https://flatpark.org), whose package
 fetches it from the release at install time and runs it on
 `org.gnome.Platform//51`. The tree's compiled Python modules only load on the
 Python of the runtime they were built on, so moving the manifest to a new GNOME
@@ -133,8 +139,8 @@ already out. A run from `main` deploys without the `v*` environment rule.
 
 Once the release has its files, add `-f replace_assets=true` to overwrite them.
 Two builds of one tag are not byte-identical, so this changes
-`scribe-flatpark-x86_64.tar.xz`: if FlatPark's package records the file's
-checksum, update the package straight afterwards, or installs from FlatPark
+the `scribe-flatpark-*.tar.xz` files: if FlatPark's package records their
+checksums, update the package straight afterwards, or installs from FlatPark
 fail until it is.
 
 `-f skip_ci_check=true` publishes a tag whose commit CI has not passed. It is
