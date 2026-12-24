@@ -127,9 +127,12 @@ Turning the switch off turns the extension off, without removing it.
 
 ## Known limitations
 
-Dictation landed on the first try in nearly every app tested, including
-browsers, Electron apps, terminals, office suites and IDEs. Where it doesn't
-land, the text stays on the clipboard. The full results are in
+What matters to Scribe is how an app is built, not which app it is, so it was
+tested across toolkits, programming languages and packaging: GTK 4, Qt,
+Electron, Rust, Java, the Gecko and Blink browser engines, and apps with a
+toolkit of their own; Wayland apps and X11 ones; in Flatpaks and outside them.
+Dictation landed in nearly all of them. Where it doesn't land, the text stays on
+the clipboard. The full results are in
 [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 - **Emacs** doesn't paste: none of the shortcuts Scribe sends pastes there by
