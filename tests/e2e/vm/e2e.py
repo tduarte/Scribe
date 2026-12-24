@@ -37,8 +37,9 @@ UNIT = "scribe-e2e"
 SCRIBE_LOG = WORK / "scribe.log"
 EDITOR_STATE = Path.home() / ".local/share/org.gnome.TextEditor"
 FLATPARK_REF = "https://dl.flatpark.org/io.github.tduarte.Scribe.flatpakref"
-# Words of the clip that every transcription so far has got right.
-PHRASE = "ask not what your country can do for you"
+# Words of the clip that every transcription so far has got right. The "ask"
+# before them is left out: the Base model sometimes hears "asked".
+PHRASE = "not what your country can do for you"
 # How to transcribe on the machine at hand. A profile changes the model, where
 # it runs and how long a dictation may take, never what is checked. "settings"
 # are Scribe's own, put back after the run; the default leaves them alone.
