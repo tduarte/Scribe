@@ -41,7 +41,8 @@ faster, so the GPU only starts paying off from `small` upwards.
 - GNOME 48 or newer (the GlobalShortcuts portal landed in 48; developed against 50, built on the GNOME 51 runtime)
 - Wayland
 - A GPU with Vulkan for acceleration — otherwise it falls back to the CPU
-- An x86_64 CPU with AVX2, meaning roughly 2013 or newer
+- A 64-bit CPU: x86_64 with AVX2, meaning roughly 2013 or newer, or aarch64
+  with ARMv8.2 dot product, such as any Apple Silicon Mac or Snapdragon X
 
 ## Installing
 

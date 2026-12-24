@@ -38,12 +38,35 @@ build-commands:
     # graph on the CPU backend even when Vulkan is active, so on an 11.5 s clip
     # dropping these cost 0.21 s -> 4.56 s on the GPU and 18.7 s -> 237 s on the
     # CPU. They gate GPU performance too, which is not obvious.
-    # The clean fix is GGML_CPU_ALL_VARIANTS + GGML_BACKEND_DL, which builds one
-    # backend per instruction-set tier and picks at load time.
-    export GGML_AVX=ON
-    export GGML_AVX2=ON
-    export GGML_F16C=ON
-    export GGML_FMA=ON
+    # GGML_CPU_ALL_VARIANTS + GGML_BACKEND_DL would build one backend per
+    # instruction-set tier and pick at load time, but see below for why the
+    # whisper.cpp in this release can't use it.
+    #
+    # On aarch64 the same trade-off is made at armv8.2-a with dotprod and fp16:
+    # every Apple Silicon chip, Snapdragon X, Cortex-A76 and later (Raspberry
+    # Pi 5). Older cores such as the Pi 4's Cortex-A72 are left out, as pre-AVX2
+    # x86 is. Without it ggml builds for plain armv8-a, with no int8 dot product
+    # for the quantised models. On an M5 Max with large-v3-turbo-q5_0 and the
+    # 11 s jfk.wav, that is 13.7 s -> 10.2 s on the CPU; Vulkan takes 0.17 s
+    # either way, so unlike on x86 the GPU path does not depend on it.
+    # GGML_CPU_ALL_VARIANTS is no way out here:
+    # whisper.cpp never calls ggml_backend_load_all, so with GGML_BACKEND_DL it
+    # would load no backend at all.
+    case "${FLATPAK_ARCH}" in
+      x86_64)
+        export GGML_AVX=ON
+        export GGML_AVX2=ON
+        export GGML_F16C=ON
+        export GGML_FMA=ON
+        ;;
+      aarch64)
+        export GGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16
+        ;;
+      *)
+        echo "pywhispercpp: no CPU baseline chosen for ${FLATPAK_ARCH}" >&2
+        exit 1
+        ;;
+    esac
     # libwhisper/libggml land beside the extension module, and the RPATH is
     # only set automatically for editable installs.
     export CMAKE_ARGS="-DCMAKE_INSTALL_RPATH=\$ORIGIN -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON"

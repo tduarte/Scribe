@@ -82,9 +82,19 @@ jobs:
           fi
           echo "identical"
 
+  # Built for both architectures the release ships, each on its own kind of
+  # runner, so a change that breaks only one is caught before the tag.
   flatpak:
-    name: Flatpak build and lint
-    runs-on: ubuntu-latest
+    name: Flatpak build and lint (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
       # /var/lib/flatpak is a volume because the image ships the GNOME runtime
@@ -152,6 +162,7 @@ jobs:
           bundle: scribe.flatpak
           manifest-path: build-aux/io.github.tduarte.Scribe.yaml
           cache-key: ${{ steps.cache.outputs.key }}
+          arch: ${{ matrix.arch }}
           # Screenshot mirroring is what Flathub's own builders do; without it
           # the repo lint fails on appstream-external-screenshot-url.
           mirror-screenshots-url: https://dl.flathub.org/media
@@ -160,7 +171,7 @@ jobs:
 
       # No ostree commit step here: given mirror-screenshots-url, the build
       # action already runs
-      #   ostree commit --repo=repo --branch=screenshots/x86_64 \
+      #   ostree commit --repo=repo --branch=screenshots/<arch> \
       #     flatpak_app/files/share/app-info/media
       # itself. Doing it again is redundant.
 
@@ -168,3 +179,22 @@ jobs:
       # infrastructure can clear. See the script for why.
       - name: Lint repo
         run: build-aux/lint-repo.sh repo
+
+  # The ruleset on main requires a check called "Flatpak build and lint", and
+  # the matrix above reports one per architecture under other names. This job
+  # carries the required name and passes only when every architecture did.
+  # always(), because a job skipped after a failed need counts as passing.
+  flatpak-summary:
+    name: Flatpak build and lint
+    needs: flatpak
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every architecture built and linted
+        env:
+          RESULT: ${{ needs.flatpak.result }}
+        run: |
+          if [ "$RESULT" != success ]; then
+            echo "::error::the Flatpak build or lint did not pass on every architecture ($RESULT)"
+            exit 1
+          fi
