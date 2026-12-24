@@ -1,73 +1,52 @@
 # Releasing
 
+Scribe is distributed through [FlatPark](https://flatpark.org/apps/io.github.tduarte.Scribe/).
+FlatPark doesn't rebuild it: its package downloads the `/app` tree that each
+GitHub release attaches, one tarball per architecture, and unpacks it on
+`org.gnome.Platform` when someone installs Scribe.
+
 Pushing a `v*` tag runs [release.yml](../.github/workflows/release.yml). It
-builds the tag from the Flathub manifest for x86_64 and aarch64, each on a
-GitHub runner of that architecture, signs both, and publishes them in two
-places:
+builds the tag from the release manifest for x86_64 and aarch64, each on a
+GitHub runner of that architecture, and attaches to the GitHub release:
 
-- a Flatpak repository on GitHub Pages, at `https://tduarte.github.io/Scribe/`,
-  which is what installs update from. It holds both architectures, and each
-  machine installs its own: the aarch64 commits are copied into the x86_64
-  repository, and signed again, before the site is built;
-- on the GitHub release for the tag, a bundle per architecture,
-  `scribe.flatpak` (x86_64, the name it has always had) and
-  `scribe-aarch64.flatpak`, beside `scribe-flatpark-x86_64.tar.xz` and
-  `scribe-flatpark-aarch64.tar.xz`.
+- `scribe-flatpark-x86_64.tar.xz`
+- `scribe-flatpark-aarch64.tar.xz`
 
-The `scribe-flatpark-*.tar.xz` files are not downloads for people. Each is the
-`/app` tree of that architecture's build, for
-[FlatPark](https://flatpark.org), whose package
-fetches it from the release at install time and runs it on
-`org.gnome.Platform//51`. The tree's compiled Python modules only load on the
-Python of the runtime they were built on, so moving the manifest to a new GNOME
-runtime moves FlatPark's package with it: say so in the release notes.
+Then it tells FlatPark, which checks the tag and the tarballs against the
+public release and publishes the update within minutes.
 
-The site is rebuilt whole on every release and holds one commit per ref, so it
-does not grow. At 0.1.2 the app and its debug symbols come to about 130 MB of
-Pages' 1 GB.
+## What FlatPark's package expects
 
-## One-time setup
+The package lives in FlatPark's repository, under
+[`registry/io.github.tduarte.Scribe/`](https://github.com/flatpark/flatpark/tree/main/registry/io.github.tduarte.Scribe).
+An update goes through on its own as long as:
 
-### Signing key
+- **The tarballs keep exactly those names.** The package's `resolve-update.sh`
+  looks for both, in the latest release, and fails if either is missing.
+- **The release is a full release,** not a draft or a pre-release: FlatPark
+  reads only the latest release.
+- **The tree has what the package's `apply_extra.sh` and manifest use:** the
+  launcher named in the desktop entry's `Exec` line, `share/scribe`, the
+  compiled GSettings schemas, the Silero VAD model, and pywhispercpp for the
+  runtime's Python under `lib/python3.X`.
+  [check-flatpark-tree.sh](../build-aux/check-flatpark-tree.sh) checks this on
+  every CI build and again in the release, so a tree FlatPark would refuse fails
+  before the tag, not after it. CI keeps each PR's tarballs as artifacts.
+- **The GNOME runtime doesn't move without notice.** The tree's compiled Python
+  modules only load on the Python of the runtime they were built on, so moving
+  the manifest to a new GNOME runtime means FlatPark's package must move in the
+  same update. Say so in the release notes.
+  [check-flatpark-runtime.sh](../build-aux/check-flatpark-runtime.sh) warns in
+  CI and in the release when the two differ.
+- **`build-aux/io.github.tduarte.Scribe.yaml` keeps its path.** FlatPark's
+  package watches it and reports when its finish-args or modules change.
 
-Clients trust the repository through a GPG key whose public half is embedded in
-`scribe.flatpakref`. Use a key made for this and nothing else. It has no
-passphrase because CI has nobody to type one. The user id is published with the
-key, so it names the project rather than a person.
-
-```bash
-export GNUPGHOME="$(mktemp -d)"
-gpg --batch --passphrase '' --quick-generate-key \
-    "Scribe releases (https://github.com/tduarte/Scribe)" ed25519 sign never
-gpg --armor --export-secret-keys > scribe-signing-key.asc
-gh secret set FLATPAK_GPG_PRIVATE_KEY < scribe-signing-key.asc
-```
-
-Store `scribe-signing-key.asc` somewhere offline, then delete the local copy and
-the temporary `GNUPGHOME`. If the key is lost, the next release has to be signed
-with a new one, and every existing install must remove and re-add the remote to
-keep updating.
-
-### GitHub Pages
-
-Set the Pages source to GitHub Actions, under Settings → Pages, or:
-
-```bash
-gh api -X POST repos/tduarte/Scribe/pages -f build_type=workflow
-```
-
-The `github-pages` environment that this creates only accepts deployments from
-the default branch, and a release deploys from a tag. Under Settings →
-Environments → github-pages → Deployment branches and tags, add a tag rule for
-`v*`, or:
-
-```bash
-gh api -X POST repos/tduarte/Scribe/environments/github-pages/deployment-branch-policies \
-    -f name='v*' -f type=tag
-```
-
-Without the rule the `pages` job fails with "Tag "v…" is not allowed to deploy
-to github-pages due to environment protection rules".
+When the package itself has to change, open an issue on
+[flatpark/flatpark](https://github.com/flatpark/flatpark/issues), or send the
+change as a pull request. Their
+[submitting guide](https://github.com/flatpark/flatpark/blob/main/docs/packagers/submitting.md)
+covers building and testing it, and their CI image runs on both
+architectures. Say in the PR that you are Scribe's developer.
 
 ## Choosing a version number
 
@@ -104,18 +83,16 @@ open with "What's new" rather than fixes, it is probably a minor release.
    git push origin v0.1.3
    ```
 
-The manifest pins a tag and commit for Flathub. The workflow rewrites both to
-the tag being built, so the file does not need updating first.
+The manifest pins a tag and its commit. The workflow rewrites both to the tag
+being built, so the file does not need updating first.
 
-If the GitHub release for the tag already exists, the bundle and the FlatPark
-tarball are added to it.
+If the GitHub release for the tag already exists, the tarballs are added to it.
 Otherwise one is created with generated notes.
 
-Once the files are on the release, the last job tells FlatPark, which checks
-the tag and the tarball against the public release and publishes the update
-within minutes. If that job fails, the release still stands: FlatPark's
-twice-daily check picks it up, though GitHub sometimes runs that check hours
-late. To send the notice again by hand:
+Once the files are on the release, the last job tells FlatPark. If that job
+fails, the release still stands: FlatPark's twice-daily check picks it up,
+though GitHub sometimes runs that check hours late. To send the notice again by
+hand:
 
 ```bash
 curl -sS --fail-with-body -H 'content-type: application/json' \
@@ -123,9 +100,9 @@ curl -sS --fail-with-body -H 'content-type: application/json' \
   https://hooks.flatpark.org/release
 ```
 
-A release that already has the bundle or the tarball is refused, before
-anything is built. After a partly failed run, use "Re-run failed jobs" rather
-than "Re-run all jobs".
+A release that already has a tarball is refused, before anything is built.
+After a partly failed run, use "Re-run failed jobs" rather than "Re-run all
+jobs".
 
 ## Publishing a tag again
 
@@ -135,46 +112,59 @@ gh workflow run release.yml --ref main -f tag=v0.1.3
 
 This builds the tag's source with the workflow, manifest and scripts of the
 branch it runs from, so a fix to any of them can be tried on a tag that is
-already out. A run from `main` deploys without the `v*` environment rule.
+already out.
 
 Once the release has its files, add `-f replace_assets=true` to overwrite them.
-Two builds of one tag are not byte-identical, so this changes
-the `scribe-flatpark-*.tar.xz` files: if FlatPark's package records their
-checksums, update the package straight afterwards, or installs from FlatPark
-fail until it is.
+Two builds of one tag are not byte-identical, and FlatPark's package pins each
+tarball's checksum, so installs from FlatPark fail until the package is
+re-pinned. Ask FlatPark straight afterwards, or send the notice above again.
 
 `-f skip_ci_check=true` publishes a tag whose commit CI has not passed. It is
 for when CI is failing for a reason that is not the code.
 
 ## Checking a release
 
+FlatPark's publishing shows up as commits to the package and as runs in its
+repository:
+
 ```bash
-flatpak remote-ls --user scribe
+gh api "repos/flatpark/flatpark/commits?path=registry/io.github.tduarte.Scribe&per_page=1" \
+  --jq '.[0].commit.message'
+gh run list -R flatpark/flatpark --workflow publish --limit 3
+```
+
+Then, for each architecture:
+
+```bash
+flatpak remote-info --user --arch=x86_64  flatpark io.github.tduarte.Scribe
+flatpak remote-info --user --arch=aarch64 flatpark io.github.tduarte.Scribe
 flatpak update --user io.github.tduarte.Scribe
 ```
 
-On a machine that has never had it:
+## The website and the retired repository
+
+[pages.yml](../.github/workflows/pages.yml) deploys
+`https://tduarte.github.io/Scribe/` whenever `build-aux/pages/` changes. Releases
+don't touch it. The site is the landing page, which installs from FlatPark,
+and what is left of the Flatpak repository Scribe was distributed from before
+FlatPark:
+
+- **The repository is retired, not deleted.** Its builds are marked
+  end-of-life, so anyone who still has Scribe installed from it is told on
+  their next `flatpak update`, and in GNOME Software, to uninstall and install
+  from FlatPark. Their settings, history and models are kept. Every deploy
+  copies the live repository as it stands, with its signed summary, and stops
+  if it can't, rather than drop it.
+- **The old install links install from FlatPark.** `scribe.flatpakref` and
+  `scribe.flatpakrepo` are FlatPark's own files, fetched at deploy time.
+
+Marking the builds end-of-life is done once, by hand:
 
 ```bash
-flatpak install --user https://tduarte.github.io/Scribe/scribe.flatpakref
+gh workflow run pages.yml --ref main -f retire_repo=true
 ```
 
-## Testing the publishing step locally
-
-[publish-repo.sh](../build-aux/publish-repo.sh) is the part of the workflow that
-turns a signed repo into the site, and runs anywhere. With a throwaway key in a
-temporary `GNUPGHOME`:
-
-```bash
-flatpak-builder --repo=repo --default-branch=stable --gpg-sign=$KEY \
-    --force-clean build build-aux/scribe-dev.yaml
-build-aux/publish-repo.sh repo site http://localhost:8765 $KEY
-python3 -m http.server 8765 --directory site
-```
-
-Install from it into a scratch Flatpak directory, leaving the real one alone:
-
-```bash
-FLATPAK_USER_DIR=/tmp/fp-test flatpak --user install --no-deps \
-    http://localhost:8765/scribe.flatpakref
-```
+Clients only accept the notice signed with the key the repository was signed
+with, which is why that run needs the `FLATPAK_GPG_PRIVATE_KEY` secret. Keep the
+secret, and the offline copy of the key, until the run has gone through. After
+that nothing uses them.

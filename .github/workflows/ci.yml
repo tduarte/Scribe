@@ -68,7 +68,7 @@ jobs:
           glib-compile-schemas --strict --dry-run extension/schemas
 
       # finish-args and cleanup must stay identical between the development and
-      # the Flathub manifest -- otherwise the permissions that get reviewed are
+      # the release manifest -- otherwise the permissions that get reviewed are
       # not the permissions that were tested.
       - name: Manifests agree on permissions
         run: |
@@ -83,7 +83,10 @@ jobs:
           echo "identical"
 
   # Built for both architectures the release ships, each on its own kind of
-  # runner, so a change that breaks only one is caught before the tag.
+  # runner, so a change that breaks only one is caught before the tag. Each
+  # build is packed into the tarball FlatPark installs and checked the way
+  # FlatPark's package will use it; the tarball is kept as an artifact, so a
+  # PR's build can be tried before it is released.
   flatpak:
     name: Flatpak build and lint (${{ matrix.arch }})
     strategy:
@@ -159,26 +162,43 @@ jobs:
       - name: Build
         uses: flathub-infra/flatpak-github-actions/flatpak-builder@933e9e8ca36e85046ebca8e211f0785c6becac40 # master, 2025-04-24
         with:
-          bundle: scribe.flatpak
           manifest-path: build-aux/io.github.tduarte.Scribe.yaml
           cache-key: ${{ steps.cache.outputs.key }}
           arch: ${{ matrix.arch }}
-          # Screenshot mirroring is what Flathub's own builders do; without it
-          # the repo lint fails on appstream-external-screenshot-url.
-          mirror-screenshots-url: https://dl.flathub.org/media
-          build-bundle: true
+          build-bundle: false
+          upload-artifact: false
           verbose: true
 
-      # No ostree commit step here: given mirror-screenshots-url, the build
-      # action already runs
-      #   ostree commit --repo=repo --branch=screenshots/<arch> \
-      #     flatpak_app/files/share/app-info/media
-      # itself. Doing it again is redundant.
+      - name: Pack the FlatPark tarball
+        run: build-aux/pack-flatpark-tree.sh flatpak_app/files scribe-flatpark-${{ matrix.arch }}.tar.xz
 
-      # Fails on every finding except the three that only Flathub's own
-      # infrastructure can clear. See the script for why.
-      - name: Lint repo
-        run: build-aux/lint-repo.sh repo
+      # The compiled modules load only on the runtime's own Python, so the
+      # check is told which one that is.
+      - name: Check it the way FlatPark will
+        run: |
+          version=$(sed -n "s/^runtime-version: '\(.*\)'$/\1/p" build-aux/io.github.tduarte.Scribe.yaml)
+          py=$(flatpak run --command=python3 "org.gnome.Platform//$version" \
+            -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+          build-aux/check-flatpark-tree.sh scribe-flatpark-${{ matrix.arch }}.tar.xz "$py"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scribe-flatpark-${{ matrix.arch }}
+          path: scribe-flatpark-${{ matrix.arch }}.tar.xz
+          retention-days: 7
+
+  # FlatPark's package runs the tarball on the GNOME runtime its own manifest
+  # names. Moving this manifest to another runtime is fine, but FlatPark's
+  # package has to move in the same update, so a mismatch is flagged here and
+  # in the release notes. Only a warning: the change has to be released before
+  # FlatPark can follow it.
+  flatpark-runtime:
+    name: Runtime matches FlatPark's package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare runtime versions
+        run: build-aux/check-flatpark-runtime.sh
 
   # The ruleset on main requires a check called "Flatpak build and lint", and
   # the matrix above reports one per architecture under other names. This job

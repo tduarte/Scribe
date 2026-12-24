@@ -6,22 +6,31 @@ running the unit tests in a distrobox, and the portal spikes.
 and typing work the way they do, and [`docs/RELEASING.md`](docs/RELEASING.md)
 covers releases.
 
-## Releases feed FlatPark
+## FlatPark is how Scribe ships
 
-Scribe is published on [FlatPark](https://flatpark.org), whose package installs
-the `/app` tree that each release attaches as `scribe-flatpark-x86_64.tar.xz`.
-Releases also attach `scribe-flatpark-aarch64.tar.xz`, the same tree built for
-ARM, for when FlatPark's package takes that architecture too.
-The release workflow's last job tells FlatPark about each release, and
-FlatPark's own twice-daily check backs that up. Either way the update goes
-through on its own, as long as:
+Scribe is distributed through [FlatPark](https://flatpark.org) and nowhere
+else. FlatPark's package (`registry/io.github.tduarte.Scribe/` in
+[flatpark/flatpark](https://github.com/flatpark/flatpark)) installs the `/app`
+tree each release attaches, as `scribe-flatpark-x86_64.tar.xz` and
+`scribe-flatpark-aarch64.tar.xz`. The release workflow's last job tells
+FlatPark about each release, and FlatPark's own twice-daily check backs that
+up. Either way the update goes through on its own, as long as:
 
-- the assets keep exactly those names;
+- the tarballs keep exactly those names, and both are on every release;
 - the release is a full release, not a pre-release or draft;
+- the tree keeps what FlatPark's package uses. `build-aux/check-flatpark-tree.sh`
+  checks it on every CI build, for both architectures: if it fails, FlatPark
+  would hold the update;
 - the GNOME runtime doesn't change without notice. The tree's Python modules
   are built for the runtime's Python, so moving to a new GNOME version means
   FlatPark's package must move in the same update. Say so in the release notes.
+  `build-aux/check-flatpark-runtime.sh` warns when the two differ;
+- `build-aux/io.github.tduarte.Scribe.yaml` keeps its path: FlatPark's package
+  watches it.
 
+Changes to the package itself go to FlatPark as an issue or a pull request.
+`tduarte.github.io/Scribe` is the landing page plus the retired Flatpak
+repository, deployed by `pages.yml`, not by releases.
 [`docs/RELEASING.md`](docs/RELEASING.md) has the details.
 
 ## Seeing the app without disturbing the desktop

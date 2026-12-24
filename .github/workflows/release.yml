@@ -1,11 +1,10 @@
 name: Release
 
-# Pushing a v* tag builds that tag for x86_64 and aarch64, signs it and
-# publishes it twice: as one Flatpak repository on GitHub Pages holding both
-# architectures, which is what installs update from, and as a single-file
-# bundle per architecture on the GitHub release, beside each one's /app tree as
-# a tarball for FlatPark. docs/RELEASING.md has the
-# one-time setup (signing key, Pages) and the steps for cutting a release.
+# Scribe is distributed through FlatPark (flatpark.org). Pushing a v* tag
+# builds that tag for x86_64 and aarch64, packs each build's /app tree into the
+# tarball FlatPark's package installs, attaches both to the GitHub release and
+# tells FlatPark, which publishes the update within minutes. docs/RELEASING.md
+# has the steps for cutting a release.
 on:
   push:
     tags: ['v*']
@@ -18,7 +17,7 @@ on:
         description: Tag to build and publish, such as v0.1.2
         required: true
       replace_assets:
-        description: Overwrite the bundle and FlatPark tarball already on the release
+        description: Overwrite the FlatPark tarballs already on the release
         type: boolean
         default: false
       skip_ci_check:
@@ -29,16 +28,22 @@ on:
 permissions:
   contents: read
 
-# Two releases deploying to the same Pages site must not interleave, and one
-# that has started signing should finish.
+# Two releases attaching files to releases at once must not interleave, and one
+# that has started should finish.
 concurrency:
   group: release
   cancel-in-progress: false
 
+env:
+  # What FlatPark's package downloads, one per architecture. The names are
+  # part of the contract with the package (its resolve-update.sh), so they
+  # never change.
+  TARBALLS: scribe-flatpark-x86_64.tar.xz scribe-flatpark-aarch64.tar.xz
+
 jobs:
   # Everything that can refuse a release does so here, before anything is
-  # built, signed or deployed. Both checks can be switched off from a manual
-  # run, which is the only way to publish past them.
+  # built. Both checks can be switched off from a manual run, which is the only
+  # way to publish past them.
   gate:
     name: Check the tag can be published
     runs-on: ubuntu-latest
@@ -57,9 +62,9 @@ jobs:
             exit 1
           fi
 
-      # A tag publishes a signed build to every install, so it has to be on a
-      # commit CI has passed. A tag pushed straight after the merge finds CI
-      # still running, hence the wait.
+      # A tag ships to every FlatPark install, so it has to be on a commit CI
+      # has passed. A tag pushed straight after the merge finds CI still
+      # running, hence the wait.
       - name: CI passed on the tagged commit
         if: ${{ !inputs.skip_ci_check }}
         run: |
@@ -87,37 +92,39 @@ jobs:
             sleep 30
           done
 
-      # FlatPark's package downloads scribe-flatpark-<arch>.tar.xz from the
-      # release at install time. Two builds of one tag are not byte-identical,
-      # so replacing the file changes what a package that records its checksum
+      # FlatPark's package pins each tarball's checksum. Two builds of one tag
+      # are not byte-identical, so replacing a file changes what the package
       # expects to find. Never do that by accident.
-      - name: The release does not already carry the assets
+      - name: The release does not already carry the tarballs
         if: ${{ !inputs.replace_assets }}
         run: |
           names=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
-          for file in scribe.flatpak scribe-aarch64.flatpak \
-                      scribe-flatpark-x86_64.tar.xz scribe-flatpark-aarch64.tar.xz; do
+          for file in $TARBALLS; do
             if grep -qxF "$file" <<<"$names"; then
               echo "::error::release $TAG already has $file. Run the workflow by hand with replace_assets to overwrite it, and update FlatPark's package afterwards."
               exit 1
             fi
           done
 
+      - uses: actions/checkout@v4
+
+      # A warning, not a refusal: moving to a new runtime has to be released
+      # before FlatPark's package can follow, and the release notes must say so.
+      - name: The runtime matches FlatPark's package
+        run: build-aux/check-flatpark-runtime.sh
+
   # One build per architecture, each on a runner of its own kind: emulating
-  # aarch64 under QEMU would take hours over whisper.cpp. The x86_64 bundle
-  # keeps the name it always had, so links to it go on working.
+  # aarch64 under QEMU would take hours over whisper.cpp.
   build:
-    name: Build and sign (${{ matrix.arch }})
+    name: Build (${{ matrix.arch }})
     needs: gate
     strategy:
       matrix:
         include:
           - arch: x86_64
             runner: ubuntu-24.04
-            bundle: scribe.flatpak
           - arch: aarch64
             runner: ubuntu-24.04-arm
-            bundle: scribe-aarch64.flatpak
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
@@ -174,20 +181,6 @@ jobs:
           grep -q "tag: $TAG\$" "$manifest"
           grep -q "commit: $COMMIT\$" "$manifest"
 
-      - name: Import the signing key
-        id: key
-        env:
-          FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
-        run: |
-          if [ -z "$FLATPAK_GPG_PRIVATE_KEY" ]; then
-            echo "::error::the FLATPAK_GPG_PRIVATE_KEY secret is not set, see docs/RELEASING.md"
-            exit 1
-          fi
-          printf '%s\n' "$FLATPAK_GPG_PRIVATE_KEY" | gpg --batch --import
-          fingerprint=$(gpg --batch --list-secret-keys --with-colons \
-            | awk -F: '$1=="fpr"{print $10; exit}')
-          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
-
       # The cache holds the built dependency modules, whisper.cpp above all.
       # Its key names what they are built from: the module files and the SDK
       # commit. A commit id in the key, as there used to be, meant no run ever
@@ -207,160 +200,37 @@ jobs:
           fi
           echo "key=flatpak-builder-${{ hashFiles('build-aux/spirv-headers.yaml', 'build-aux/python3-deps.yaml', 'build-aux/pywhispercpp.yaml', 'build-aux/silero-vad-model.yaml') }}-$sdk" >> "$GITHUB_OUTPUT"
 
-      # No mirror-screenshots-url, unlike CI: that rewrites the catalog to
-      # dl.flathub.org paths only Flathub can fill. Without it the catalog
-      # keeps the screenshot URLs from the metainfo, which resolve.
       - name: Build
         uses: flathub-infra/flatpak-github-actions/flatpak-builder@933e9e8ca36e85046ebca8e211f0785c6becac40 # master, 2025-04-24
         with:
-          bundle: ${{ matrix.bundle }}
           manifest-path: build-aux/io.github.tduarte.Scribe.yaml
           cache-key: ${{ steps.cache.outputs.key }}
           arch: ${{ matrix.arch }}
-          branch: stable
-          gpg-sign: ${{ steps.key.outputs.fingerprint }}
-          build-bundle: true
+          build-bundle: false
           upload-artifact: false
 
-      # The FlatPark asset. FlatPark (flatpark.org) is a Flatpak remote whose
-      # packages download the developer's own release file at install time and
-      # unpack it offline; a .flatpak bundle is a repository commit and can't be
-      # unpacked that way. So publish what the bundle is made of: the /app tree
-      # out of this very build, one tarball. FlatPark stages it under
-      # /app/extra on org.gnome.Platform//51, the runtime this job builds on, so
-      # both channels ship the same build. Its compiled Python modules are tied
-      # to the runtime's Python, so the runtime version is part of the contract.
-      - name: Pack the /app tree for FlatPark
-        env:
-          TARBALL: scribe-flatpark-${{ matrix.arch }}.tar.xz
-        run: |
-          tree=flatpak_app/files
-          for path in bin/scribe share/scribe/scribe/application.py \
-                      share/scribe/models share/glib-2.0/schemas \
-                      share/applications/io.github.tduarte.Scribe.desktop; do
-            test -e "$tree/$path" \
-              || { echo "::error::$path missing from the /app tree"; exit 1; }
-          done
-          # The extension module and the whisper/ggml libraries it loads.
-          site=$(find "$tree/lib" -maxdepth 2 -type d -name site-packages | head -n1)
-          test -n "$site" && ls "$site"/_pywhispercpp*.so >/dev/null \
-            || { echo "::error::pywhispercpp extension missing from the /app tree"; exit 1; }
-          # lib/debug is the separate debug extension, more than half the tree;
-          # the bundle doesn't carry it either.
-          tar -C "$tree" --numeric-owner --owner=0 --group=0 \
-            --exclude=./lib/debug -cJf "$TARBALL" .
-          tar -tJf "$TARBALL" >/dev/null
-          ls -l "$TARBALL"
+      # FlatPark's package downloads this tarball at install time and unpacks
+      # it under /app/extra on org.gnome.Platform, the runtime this job builds
+      # on. Its compiled Python modules are tied to the runtime's Python, so the
+      # runtime version is part of the contract, and the check is told which
+      # Python that is.
+      - name: Pack the FlatPark tarball
+        run: build-aux/pack-flatpark-tree.sh flatpak_app/files scribe-flatpark-${{ matrix.arch }}.tar.xz
 
-      # The signed repo goes on to the site job, which merges both
-      # architectures into one. Tarred, because an OSTree repo is thousands of
-      # small files that upload-artifact would send one by one.
-      - name: Pack the signed repo
-        run: tar -cf repo-${{ matrix.arch }}.tar repo
+      - name: Check it the way FlatPark will
+        run: |
+          version=$(sed -n "s/^runtime-version: '\(.*\)'$/\1/p" build-aux/io.github.tduarte.Scribe.yaml)
+          py=$(flatpak run --command=python3 "org.gnome.Platform//$version" \
+            -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+          build-aux/check-flatpark-tree.sh scribe-flatpark-${{ matrix.arch }}.tar.xz "$py"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: repo-${{ matrix.arch }}
-          path: repo-${{ matrix.arch }}.tar
-          retention-days: 1
+          name: scribe-flatpark-${{ matrix.arch }}
+          path: scribe-flatpark-${{ matrix.arch }}.tar.xz
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bundle-${{ matrix.arch }}
-          path: |
-            ${{ matrix.bundle }}
-            scribe-flatpark-${{ matrix.arch }}.tar.xz
-
-  # Flatpak installs one site for every architecture: the .flatpakref names no
-  # architecture, and each client takes the commit for its own. So the aarch64
-  # commits are copied into the x86_64 repo, signed again with the release key
-  # on the way in, and the site is built from the result. build-commit-from
-  # needs nothing beyond flatpak itself.
-  site:
-    name: Assemble the site
-    needs: build
-    runs-on: ubuntu-latest
-    # pages: read is for configure-pages, which asks the API for the site URL.
-    permissions:
-      contents: read
-      pages: read
-    container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: repo-*
-          merge-multiple: true
-
-      - name: Import the signing key
-        id: key
-        env:
-          FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
-        run: |
-          printf '%s\n' "$FLATPAK_GPG_PRIVATE_KEY" | gpg --batch --import
-          fingerprint=$(gpg --batch --list-secret-keys --with-colons \
-            | awk -F: '$1=="fpr"{print $10; exit}')
-          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
-
-      - name: Merge the aarch64 commits into the x86_64 repo
-        shell: bash
-        env:
-          KEY: ${{ steps.key.outputs.fingerprint }}
-        run: |
-          set -eu
-          mkdir x86_64 aarch64
-          tar -C x86_64 -xf repo-x86_64.tar
-          tar -C aarch64 -xf repo-aarch64.tar
-          # The app and its Debug and Locale extensions. The appstream branches
-          # are left behind: publish-repo.sh generates them for every
-          # architecture in the repo.
-          mapfile -t refs < <(flatpak repo --branches aarch64/repo \
-            | awk -F'\t' '$1 ~ /^(app|runtime)\/[^/]+\/aarch64\// {print $1}')
-          printf '%s\n' "${refs[@]}"
-          if ! printf '%s\n' "${refs[@]}" | grep -qx 'app/io.github.tduarte.Scribe/aarch64/stable'; then
-            echo "::error::the aarch64 repo has no app/io.github.tduarte.Scribe/aarch64/stable"
-            exit 1
-          fi
-          flatpak build-commit-from --src-repo=aarch64/repo \
-            --gpg-sign="$KEY" --no-update-summary x86_64/repo "${refs[@]}"
-          mv x86_64/repo repo
-
-      - name: Find the Pages URL
-        id: pages
-        uses: actions/configure-pages@v5
-
-      - name: Assemble the site
-        run: |
-          build-aux/publish-repo.sh repo site \
-            "${{ steps.pages.outputs.base_url }}" \
-            "${{ steps.key.outputs.fingerprint }}"
-          for arch in x86_64 aarch64; do
-            flatpak repo --branches site/repo | grep -q "^app/io.github.tduarte.Scribe/$arch/stable" \
-              || { echo "::error::the site has no $arch build"; exit 1; }
-          done
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-  pages:
-    name: Publish the repository
-    needs: site
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - id: deploy
-        uses: actions/deploy-pages@v4
-
-  bundle:
-    name: Attach the bundle
+  attach:
+    name: Attach the FlatPark tarballs
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -368,11 +238,12 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: bundle-*
+          pattern: scribe-flatpark-*
           merge-multiple: true
 
       # The release may already exist, when the tag was made by drafting the
-      # release on GitHub.
+      # release on GitHub. It must be a full release: FlatPark reads only the
+      # latest one, and skips drafts and pre-releases.
       - name: Upload to the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -386,8 +257,7 @@ jobs:
           if [ "$REPLACE" = true ]; then
             clobber=(--clobber)
           fi
-          files=(scribe.flatpak scribe-aarch64.flatpak
-                 scribe-flatpark-x86_64.tar.xz scribe-flatpark-aarch64.tar.xz)
+          read -ra files <<<"$TARBALLS"
           ls -l "${files[@]}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" "${clobber[@]}"
@@ -399,13 +269,13 @@ jobs:
   # FlatPark checks every app's releases twice a day, but GitHub delays or
   # skips those scheduled runs; 0.2.2 waited most of a day. This tells FlatPark
   # the moment the release has its files, and FlatPark verifies the tag and the
-  # tarball against the public release before publishing, so it needs no token.
-  # It has to live here: a release created with the workflow's own token starts
-  # no `on: release` workflow. A FlatPark hiccup must not fail the release; the
-  # twice-daily check still picks it up.
+  # tarballs against the public release before publishing, so it needs no
+  # token. It has to live here: a release created with the workflow's own token
+  # starts no `on: release` workflow. A FlatPark hiccup must not fail the
+  # release; the twice-daily check still picks it up.
   flatpark:
     name: Tell FlatPark
-    needs: [build, bundle]
+    needs: [build, attach]
     runs-on: ubuntu-latest
     continue-on-error: true
     permissions: {}

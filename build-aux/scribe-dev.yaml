@@ -1,9 +1,9 @@
 # Development manifest. Builds the working tree straight from disk, so an edit
 # is one `flatpak-builder --install` away.
 #
-# The manifest that goes to Flathub is io.github.tduarte.Scribe.yaml -- it has
-# to carry that exact name to satisfy flatpak-builder-lint, so this one is
-# named for its job instead.
+# The release manifest is io.github.tduarte.Scribe.yaml -- it has to carry
+# that exact name, for flatpak-builder-lint and because FlatPark's package
+# watches it by that path, so this one is named for its job instead.
 # It differs ONLY in the last modules: it takes its source from a tagged git
 # commit rather than this directory, and it does not ship the portal spikes.
 # finish-args and cleanup are identical in both and must stay that way. To
@@ -71,7 +71,7 @@ modules:
 
   # The portal spikes, installed alongside the app so they exercise the real
   # modules rather than a copy. See docs/PORTAL-FINDINGS.md. Development only --
-  # they are not part of the Flathub build.
+  # they are not part of the release build.
   - name: scribe-spikes
     buildsystem: simple
     build-commands:

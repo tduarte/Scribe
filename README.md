@@ -66,9 +66,11 @@ global shortcut, and the Remote Desktop grant used for pasting) before
 requesting each one, then asks which speech model to download. Models are stored
 in `~/.var/app/io.github.tduarte.Scribe/data/models/` and verified by sha256.
 
-If you installed Scribe before it was on FlatPark, run
-`flatpak uninstall io.github.tduarte.Scribe` first. Your settings, history and
-models are kept.
+If you installed Scribe before it was on FlatPark, from
+`tduarte.github.io/Scribe`, that copy no longer gets updates: `flatpak update`
+says so and tells you to move. Run
+`flatpak uninstall --user io.github.tduarte.Scribe` first, then install as
+above. Your settings, history and models are kept.
 
 ## Building
 

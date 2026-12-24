@@ -1,0 +1,137 @@
+name: Website
+
+# Deploys https://tduarte.github.io/Scribe/: the landing page, which installs
+# from FlatPark, and what is left of the Flatpak repository Scribe used to be
+# distributed from before FlatPark.
+#
+# That repository is retired, not deleted. Its builds are marked end-of-life,
+# so anyone who still has Scribe installed from it is told on their next
+# `flatpak update`, and in GNOME Software, how to move to FlatPark. It is never
+# rebuilt: each deploy copies the live one as it stands, so the deployment
+# that replaces it still carries it. Its old install links, scribe.flatpakref
+# and scribe.flatpakrepo, are FlatPark's own files, fetched at deploy time, so
+# following one installs from FlatPark.
+#
+# Marking the builds end-of-life is done once, by running this workflow by hand
+# with retire_repo, which needs the old signing key (the FLATPAK_GPG_PRIVATE_KEY
+# secret). See docs/RELEASING.md.
+on:
+  push:
+    branches: [main]
+    paths:
+      - build-aux/pages/**
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+    inputs:
+      retire_repo:
+        description: Mark every build in the old Flatpak repository end-of-life (once)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://tduarte.github.io/Scribe
+  EOL_MESSAGE: >-
+    Scribe now updates from FlatPark. To move, run:
+    flatpak uninstall --user io.github.tduarte.Scribe &&
+    flatpak install --user https://dl.flatpark.org/io.github.tduarte.Scribe.flatpakref
+    (your settings, history and models are kept).
+
+jobs:
+  site:
+    name: Assemble the site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install flatpak and ostree
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak ostree
+
+      # The repository is copied with its signed summary, so clients keep
+      # trusting it. If it can't be copied the deploy stops, rather than
+      # replace the site with one that has no repository and leave old
+      # installs failing to update with no word of why.
+      - name: Copy the live repository
+        run: |
+          ostree init --repo=repo --mode=archive-z2
+          ostree --repo=repo remote add --no-gpg-verify live "$SITE_URL/repo"
+          ostree --repo=repo pull --mirror --depth=0 live
+          ostree --repo=repo remote delete live
+          ostree --repo=repo refs | sort
+
+      - name: Import the old signing key
+        if: ${{ inputs.retire_repo }}
+        env:
+          FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
+        run: |
+          if [ -z "$FLATPAK_GPG_PRIVATE_KEY" ]; then
+            echo "::error::the FLATPAK_GPG_PRIVATE_KEY secret is not set: clients only accept an end-of-life notice signed with the key the repository was signed with"
+            exit 1
+          fi
+          printf '%s\n' "$FLATPAK_GPG_PRIVATE_KEY" | gpg --batch --import
+
+      # One new commit per app and extension ref, with the same content and an
+      # end-of-life reason. Installed copies already have that content, so the
+      # update that brings the notice downloads almost nothing.
+      - name: Mark every build end-of-life
+        if: ${{ inputs.retire_repo }}
+        run: |
+          set -eu
+          key=$(gpg --batch --list-secret-keys --with-colons | awk -F: '$1=="fpr"{print $10; exit}')
+          mapfile -t refs < <(ostree --repo=repo refs | grep -E '^(app|runtime)/' | sort)
+          for ref in "${refs[@]}"; do
+            flatpak build-commit-from --src-ref="$ref" --gpg-sign="$key" \
+              --end-of-life="$EOL_MESSAGE" --no-update-summary repo "$ref"
+          done
+          flatpak build-update-repo --gpg-sign="$key" repo
+
+      - name: Every app build is end-of-life
+        run: |
+          missing=0
+          for ref in $(ostree --repo=repo refs | grep '^app/'); do
+            if ! ostree --repo=repo show "$ref" --print-metadata-key=ostree.endoflife >/dev/null 2>&1; then
+              missing=1
+              echo "::warning::$ref is not marked end-of-life yet. Run this workflow by hand with retire_repo, once."
+            fi
+          done
+          [ "$missing" -eq 0 ] && echo "every app ref is end-of-life" || true
+
+      - name: Assemble the site
+        run: |
+          set -eu
+          mkdir site
+          cp build-aux/pages/index.html site/index.html
+          mv repo site/repo
+          # The old install links now install from FlatPark.
+          curl -fsSL -o site/scribe.flatpakref https://dl.flatpark.org/io.github.tduarte.Scribe.flatpakref
+          curl -fsSL -o site/scribe.flatpakrepo https://dl.flatpark.org/flatpark.flatpakrepo
+          grep -q '^\[Flatpak Ref\]' site/scribe.flatpakref
+          grep -q '^Name=io.github.tduarte.Scribe$' site/scribe.flatpakref
+          grep -q '^\[Flatpak Repo\]' site/scribe.flatpakrepo
+          du -sh site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    name: Publish the site
+    needs: site
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
