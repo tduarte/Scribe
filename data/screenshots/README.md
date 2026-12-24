@@ -1,6 +1,6 @@
 # Screenshots
 
-AppStream screenshots for the Flathub listing and for GNOME Software.
+AppStream screenshots, for the app's listing in GNOME Software and on FlatPark.
 
 ## Required files
 

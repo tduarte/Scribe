@@ -1,14 +1,18 @@
-# Flathub submission manifest. This file and the module files beside it are
-# what goes to the flathub/flathub PR -- the filename has to match the app id
-# exactly or flatpak-builder-lint fails with appid-filename-mismatch, which is
-# why the development manifest is the oddly-named one (scribe-dev.yaml).
+# Release manifest. CI and the release workflow build this file, and each
+# release's /app tree is what FlatPark's package installs
+# (build-aux/pack-flatpark-tree.sh). Keep its path and name: FlatPark's package
+# watches build-aux/io.github.tduarte.Scribe.yaml and reports when its
+# finish-args or modules move, and flatpak-builder-lint wants the filename to
+# match the app id (appid-filename-mismatch), which is why the development
+# manifest is the oddly-named one (scribe-dev.yaml).
 #
 # It differs from scribe-dev.yaml ONLY below the shared modules: the source is
 # a pinned git commit rather than the working tree, and the portal spikes are
 # not shipped. finish-args and cleanup are identical in both.
 #
-# Test it the way Flathub builds it -- fetch first, then build with the network
-# off, so anything not declared as a source fails loudly:
+# Test that it builds with nothing it doesn't declare -- fetch first, then
+# build with the network off, so anything not declared as a source fails
+# loudly:
 #
 #   flatpak-builder --download-only --state-dir=.fb-offline  x build-aux/io.github.tduarte.Scribe.yaml
 #   flatpak-builder --sandbox --disable-download --state-dir=.fb-offline --force-clean \
