@@ -13,31 +13,28 @@
 
   <description>
     <p>
-      Speak, and Scribe writes it down. Hold a keyboard shortcut anywhere on
-      your desktop, say what you want to write, and let go — the words appear
-      in whatever you were already typing into, whether that is an email, a
-      chat window, or your editor.
+      Scribe turns what you say into text, in whatever app you're using. You
+      hold a keyboard shortcut while you speak, and when you release it the
+      text is pasted where your cursor is, whether that is an email, a chat
+      window, or your editor.
     </p>
     <p>
-      It is quicker than typing for anything longer than a sentence, and it
-      keeps up with natural speech rather than making you dictate word by
-      word. If your hands are busy, sore, or simply slower than your thoughts,
-      you can talk instead.
+      It is useful for longer text, and for when your hands are busy or sore.
     </p>
     <p>
-      Everything happens on your own computer. Your voice is never uploaded
-      and never stored on anyone else's server, so Scribe keeps working with
-      no internet connection at all.
+      Transcription happens on your own computer and your voice is never
+      uploaded. Once a speech model has been downloaded, Scribe works without
+      an internet connection.
     </p>
     <p>Scribe can:</p>
     <ul>
-      <li>Write into any application, not only ones built for dictation</li>
-      <li>Work out which language you are speaking, and write it down as you said it</li>
-      <li>Turn what you say into English instead, if you ask it to</li>
-      <li>Ignore your pauses, and tidy away the ums and uhs</li>
-      <li>Learn names and jargon it would otherwise get wrong</li>
-      <li>Keep a searchable record of what you have dictated, or none at all</li>
-      <li>Use your graphics card, so longer passages come back in a moment</li>
+      <li>Write into almost any app, with no plugin or special support</li>
+      <li>Detect which language you are speaking</li>
+      <li>Translate what you say into English</li>
+      <li>Leave out pauses and filler words such as um and uh</li>
+      <li>Recognise names and jargon that you add as custom words</li>
+      <li>Keep a searchable history of what you have dictated, or none at all</li>
+      <li>Use your graphics card, which makes transcription much faster</li>
     </ul>
   </description>
 

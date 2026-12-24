@@ -5,8 +5,7 @@
 # Scribe
 
 **Dictate anywhere on your GNOME desktop.**
-Hold a keyboard shortcut, speak, and Scribe types what you said
-into whatever application you were using.
+Scribe turns what you say into text, in whatever app you're using.
 
 [![CI](https://github.com/tduarte/Scribe/actions/workflows/ci.yml/badge.svg)](https://github.com/tduarte/Scribe/actions/workflows/ci.yml)
 
@@ -86,9 +85,10 @@ everywhere.
 
 ## Using it
 
-Hold your shortcut, speak, release. A rising chime means Scribe is listening and
-a falling one means it is transcribing; GNOME also shows its own microphone
-indicator in the top bar while recording.
+Hold your shortcut while you speak, and release it when you have finished. A
+rising chime means Scribe is listening and a falling one means it is
+transcribing; GNOME also shows its own microphone indicator in the top bar while
+recording.
 
 Scribe also appears under **Quick Settings → Background Apps** with its current
 state, which is where you can quit it.
