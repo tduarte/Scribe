@@ -85,6 +85,18 @@
   <translation type="gettext">scribe</translation>
 
   <releases>
+    <release version="0.4.0" date="2026-12-23">
+      <description>
+        <p>
+          Scribe now runs on 64-bit ARM computers as well as on x86_64 PCs.
+        </p>
+        <p>New in this release:</p>
+        <ul>
+          <li>Scribe is built for 64-bit ARM, such as Apple Silicon Macs running Linux and Snapdragon X laptops, with the same features as on x86_64</li>
+          <li>Transcription runs on the graphics card through Vulkan on ARM too. On an Apple M5 Max an 11-second clip takes under a fifth of a second with the turbo model</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-12-11">
       <description>
         <p>
