@@ -36,15 +36,15 @@
       --sans: "Adwaita Sans", Inter, Cantarell, system-ui, sans-serif;
       --mono: "Adwaita Mono", ui-monospace, monospace;
 
-      --bg: light-dark(#f7f8f7, #131414);
-      --grey: light-dark(#dfe1e0, #1f2021);
+      --bg: light-dark(#f7f8f7, #1f2021);
+      --grey: light-dark(#dfe1e0, #34393b);
       --ink: light-dark(#131414, #f1f2f0);
-      --dim: light-dark(#4b4f4e, #a9adab);
+      --dim: light-dark(#4b4f4e, #b9bdbb);
       --black: #131414;
       --orange: #ff7a1f;
       --on-orange: #1c0c00;
-      --hill-far: light-dark(#cdd1cf, #2a2c2d);
-      --hill-near: light-dark(#b0b6b3, #353839);
+      --hill-far: light-dark(#cdd1cf, #454b4e);
+      --hill-near: light-dark(#b0b6b3, #586063);
       --chrome: #2f3132;
     }
     /* Set by Dark Style in the Quick Settings panel. */
@@ -61,7 +61,7 @@
       -webkit-font-smoothing: antialiased;
     }
     h1, h2, p { margin: 0; }
-    h1, h2 { font-weight: 700; line-height: 1.08; letter-spacing: -.03em; text-wrap: balance; }
+    h1, h2 { font-weight: 700; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
     h1 { font-size: clamp(36px, 5.4vw, 64px); }
     h2 { font-size: clamp(30px, 3.8vw, 46px); }
     a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; }
@@ -79,7 +79,7 @@
     }
     .button:hover { opacity: .86; }
     /* Controls that need the script stay hidden without it. */
-    html:not(.js) :is(.pause, .copy) { display: none; }
+    html:not(.js) :is(.pause, .copy, .hint) { display: none; }
 
     /* ---- a small Adwaita, enough to redraw GNOME windows --------------- */
 
@@ -87,7 +87,7 @@
       --w: light-dark(#fafafb, #222226);
       --card: light-dark(#fff, #2f2f34);
       --w-ink: light-dark(#333338, #fff);
-      --w-dim: light-dark(#6f6f76, #a5a5ad);
+      --w-dim: light-dark(#5c5c63, #a5a5ad);
       --fill: light-dark(#e6e6e8, #3b3b41);
       --rule: light-dark(#e3e3e6, #3a3a40);
       --accent: #ed5b00;
@@ -108,30 +108,44 @@
     .headerbar {
       flex: none;
       display: grid;
-      grid-template-columns: 34px 1fr 34px;
+      grid-template-columns: 1fr auto 1fr;
       align-items: center;
+      gap: 8px;
       height: 47px;
-      padding: 0 8px;
+      padding: 0 7px;
       font-size: 14px;
-      font-weight: 700;
-      text-align: center;
     }
-    .headerbar span { grid-column: 2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .headerbar svg { width: 24px; height: 24px; margin: auto; padding: 5px; border-radius: 50%; background: var(--fill); }
+    .headerbar > div { display: flex; align-items: center; gap: 4px; }
+    .headerbar > div:last-child { justify-content: flex-end; }
+    .headerbar > b { overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+    .headerbar > b small { display: block; margin-top: -3px; font-size: 12px; font-weight: 400; color: var(--w-dim); }
+    .icon { flex: none; width: 34px; height: 34px; padding: 9px; }
+    .close { flex: none; width: 24px; height: 24px; margin: 0 6px 0 7px; padding: 5px; border-radius: 50%; background: var(--fill); }
+    .open { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 6px 0 12px; font-weight: 700; }
+    .open svg { width: 14px; height: 14px; }
 
-    .doc {
-      flex: 1;
-      overflow: hidden;
-      padding: 14px 18px;
-      background: light-dark(#fff, #1d1d20);
-      font: 16px/1.6 var(--mono);
-    }
-    .doc p { margin-bottom: .8em; }
+    .doc { flex: 1; overflow: hidden; padding: 14px 18px; background: light-dark(#fff, #1d1d20); font: 16px/1.6 var(--mono); }
+    .doc p { margin-bottom: .35em; }
     .console { color-scheme: dark; }
-    .console b:first-of-type { color: #57e389; }
-    .console b { color: #62a0ea; }
-    .comment { flex: 1; display: grid; grid-template-rows: auto 1fr; gap: 10px; padding: 4px 20px 18px; }
-    .comment div { padding: 11px 13px; border: 2px solid var(--accent); border-radius: 10px; background: var(--card); font-size: 16px; }
+    .console .doc p { margin: 0; }
+    .console .dir { color: #57e389; }
+    .console .branch { color: #62a0ea; }
+    .console .changed { color: #ff7b63; }
+
+    .firefox { --w: light-dark(#f9f9fb, #2b2a33); }
+    .tabs { flex: none; display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 7px; background: light-dark(#eaeaed, #1c1b22); font-size: 13.5px; }
+    .tab { display: flex; align-items: center; gap: 8px; width: 210px; height: 34px; padding: 0 10px 0 12px; border-radius: 6px; }
+    .tab.current { background: light-dark(#fff, #42414d); box-shadow: 0 0 3px rgb(0 0 0 / .3); }
+    .tab span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tab svg { flex: none; width: 10px; height: 10px; }
+    .tabs .close { margin-left: auto; }
+    .address { flex: none; display: flex; align-items: center; gap: 2px; height: 42px; padding: 0 7px; border-bottom: 1px solid var(--rule); font-size: 14px; }
+    .address span { flex: 1; display: flex; align-items: center; gap: 9px; height: 32px; margin-inline: 4px; padding: 0 11px; border-radius: 6px; background: light-dark(#ededf0, #1c1b22); }
+    .address span svg { width: 13px; height: 13px; }
+    .page { flex: 1; overflow: hidden; display: grid; align-content: start; gap: 12px; padding: 16px 20px; background: light-dark(#fff, #1f1e25); font-size: 15px; }
+    .page > p { color: var(--w-dim); }
+    .page > p b { color: var(--w-ink); }
+    .page > div { min-height: 74px; padding: 10px 13px; border: 2px solid light-dark(#63686a, #a4a9ab); border-radius: 8px; font-size: 16px; }
 
     .caret {
       display: inline-block;
@@ -161,6 +175,17 @@
     .row:focus-visible { outline-offset: -3px; }
     .row span { flex: 1; }
     .row small { display: block; font-size: 12.5px; color: var(--w-dim); }
+    .group { display: grid; gap: 9px; }
+    .group > b { font-size: 15px; }
+    .group > small { margin-top: -8px; font-size: 13px; color: var(--w-dim); }
+    .words {
+      display: block; width: 100%; height: 84px;
+      padding: 8px;
+      border: 1px solid var(--rule); border-radius: 9px;
+      background: var(--card); color: inherit;
+      font: 16px/1.4 var(--sans);
+      resize: none;
+    }
     .switch { flex: none; position: relative; width: 46px; height: 26px; border-radius: 13px; background: light-dark(#d4d4d7, #55555c); transition: background .2s; }
     .switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .3); transition: transform .2s; }
     [aria-checked="true"] > .switch { background: var(--accent); }
@@ -183,7 +208,8 @@
     .indicator svg { width: 28px; height: 28px; padding: 6px; }
     .indicator[data-state="listening"] .on-listening,
     .indicator[data-state="transcribing"] .on-transcribing { display: flex; }
-    .indicator[data-state="off"] { opacity: 0; }
+    /* Hidden, it keeps its contents, so it fades instead of collapsing. */
+    .indicator.hidden { opacity: 0; }
     .dot { width: 10px; height: 10px; border-radius: 50%; background: #e01b24; }
     .wave { align-items: center; gap: 3px; height: 22px; }
     .wave i { width: 3px; height: 22px; border-radius: 2px; background: #fff; transform: scaleY(.3); animation: level 1s ease-in-out infinite alternate; }
@@ -214,9 +240,11 @@
       font-size: 13.5px;
       font-weight: 700;
     }
-    .topbar a { text-decoration: none; }
-    .topbar a:hover { text-decoration: underline; }
-    .topbar div { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+    .topbar div { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+    .topbar div > svg { width: 16px; height: 16px; }
+    .topbar .workspaces { justify-content: flex-start; gap: 6px; padding-left: 4px; }
+    .workspaces i { width: 7px; height: 7px; border-radius: 99px; background: #fff; opacity: .5; }
+    .workspaces i:first-child { width: 30px; opacity: 1; }
     /* GNOME shows its own microphone badge while an app records. */
     .mic { display: grid; place-items: center; width: 32px; height: 22px; border-radius: 20px; background: var(--orange); color: #000; opacity: 0; transition: opacity .2s; }
     .mic svg { width: 15px; height: 15px; }
@@ -230,27 +258,49 @@
     }
     .intro img { width: clamp(54px, 7.5vh, 72px); height: auto; margin-bottom: -4px; }
     .intro p { font-size: clamp(17px, 1.7vw, 20px); color: var(--dim); text-wrap: balance; }
+    .intro .needs { margin-top: -4px; font-size: 15px; }
+    /* A phone can't open the Install link, so there it leads to the details. */
+    .narrow { display: none; }
 
-    .stage { display: grid; width: min(660px, 100% - 40px); height: clamp(230px, 34vh, 290px); margin-inline: auto; }
-    .stage .win { grid-area: 1 / 1; transition: opacity .35s, transform .35s; }
-    .stage .win:not(.front) { opacity: 0; transform: translateY(14px); }
+    .stage { display: grid; justify-items: center; align-items: end; width: min(760px, 100% - 32px); height: clamp(262px, 37vh, 340px); margin-inline: auto; }
+    /* The next window opens over the last one, which only then fades. */
+    .stage .win { grid-area: 1 / 1; width: 100%; height: 100%; opacity: 0; transition: opacity .2s .2s; }
+    .stage .win.front { z-index: 1; opacity: 1; transition: opacity .2s; animation: open .25s ease-out; }
+    .stage .console { width: 92%; height: 90%; }
+    @keyframes open { from { transform: scale(.97); } }
 
-    .dock { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px; padding: 24px 20px 28px; }
-    .keys { justify-self: end; display: flex; gap: 6px; }
+    .dock { display: grid; grid-template-columns: 1fr 210px 1fr; align-items: center; gap: 4px 18px; padding: 20px 20px 22px; color: #fff; }
+    .keys {
+      justify-self: end;
+      display: flex; gap: 6px;
+      padding: 8px;
+      border: 0; border-radius: 14px;
+      background: none;
+      touch-action: none;
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    }
     .keys kbd {
-      padding: 2px 11px;
-      border: 1px solid #55595a;
-      border-radius: 7px;
-      background: var(--chrome);
+      padding: 5px 13px;
+      border: 1px solid #7d8385;
+      border-radius: 8px;
+      background: #4a4e50;
       color: #fff;
-      font: 700 14px/1.55 var(--sans);
+      font: 700 15px/1.55 var(--sans);
       box-shadow: 0 3px 0 #000;
       transition: .12s;
     }
-    .recording .keys kbd { transform: translateY(3px); background: var(--orange); color: var(--on-orange); box-shadow: none; }
-    .slot { display: grid; place-items: center; min-width: 236px; height: 44px; }
-    .pause { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--chrome); color: #fff; }
+    .keys:hover kbd { background: #5b6062; }
+    .recording .keys kbd { transform: translateY(3px); border-color: var(--orange); background: var(--orange); color: var(--on-orange); box-shadow: 0 0 0 #000; }
+    .slot { display: grid; place-items: center; height: 44px; }
+    .slot > * { grid-area: 1 / 1; }
+    .word { font-size: 15px; font-weight: 700; transition: opacity .2s; }
+    .indicator:not(.hidden) + .word { opacity: 0; }
+    .hint { grid-column: 1 / -1; text-align: center; font-size: 14px; color: #b3b7b5; }
+    .pause { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #4a4e50; color: #fff; }
+    .pause:hover { background: #5b6062; }
     .pause svg { width: 16px; height: 16px; }
+    .paused :is(.wave i, .spinner, .caret, .said) { animation-play-state: paused; }
+    .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
     /* ---- sections ------------------------------------------------------ */
 
@@ -259,36 +309,37 @@
     .copytext { display: grid; gap: 18px; }
     .copytext p { max-width: 31em; color: var(--dim); }
 
-    .private { background: var(--orange); color: var(--on-orange); }
-    .private .copytext p { color: #3a1a02; }
-    .private :focus-visible { outline-color: var(--on-orange); }
+    /* Carries on from the wallpaper's nearest hill. */
+    .private { position: relative; margin-top: -1px; background: var(--black); color: #f1f2f0; }
+    .private .copytext p { color: #b3b7b5; }
+    /* GNOME Shell stays dark whatever style the apps use. */
     .quick {
+      justify-self: end;
       display: grid; gap: 12px;
+      width: 100%; max-width: 400px;
       padding: 18px;
-      border-radius: 26px;
-      background: light-dark(#fafafb, #2b2c2e);
-      color: light-dark(#222226, #fff);
+      border-radius: 28px;
+      background: #36393b;
+      color: #fff;
       font: 700 15px/1.3 var(--sans);
-      box-shadow: 0 18px 44px rgb(60 20 0 / .3);
+      box-shadow: inset 0 0 0 1px #ffffff14;
     }
     .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .toggles button { display: flex; align-items: center; gap: 11px; min-height: 56px; padding: 6px 16px; border: 0; border-radius: 99px; background: light-dark(#e6e6e9, #434547); text-align: start; }
+    .toggles button { display: flex; align-items: center; gap: 11px; min-height: 56px; padding: 6px 16px; border: 0; border-radius: 99px; background: #4d5153; text-align: start; }
     .toggles [aria-pressed="true"] { background: var(--orange); color: var(--on-orange); }
     .toggles svg { flex: none; width: 17px; height: 17px; }
-    .background-app { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: light-dark(#eeeef0, #38393b); }
+    .background-app { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: #454a4c; }
     .background-app img { width: 36px; height: 36px; }
     .background-app small { display: block; font-weight: 400; opacity: .8; }
 
-    .apps { text-align: center; }
-    .apps .copytext { justify-items: center; }
-    .names { margin-block: clamp(30px, 4vw, 48px); font-size: clamp(22px, 2.9vw, 36px); font-weight: 600; line-height: 1.45; letter-spacing: -.02em; text-wrap: balance; }
-    .names span { white-space: nowrap; }
+    .names { columns: 3; column-gap: 24px; margin: 0; padding: 0; list-style: none; font-size: 18px; line-height: 2.1; }
+    .names li { break-inside: avoid; }
 
     .tune { background: var(--grey); }
     .prefs { display: grid; gap: 18px; padding: 6px 22px 24px; }
     .example { padding: 14px 16px; border-radius: 12px; background: var(--fill); }
     .example small { color: var(--w-dim); }
-    .example p { min-height: 3em; font-size: 17px; font-weight: 600; }
+    .example p { min-height: 2.8em; line-height: 1.4; font-size: 17px; font-weight: 600; }
 
     .install { padding-bottom: 36px; background: var(--black); color: #f1f2f0; }
     .install .copytext { justify-items: center; text-align: center; }
@@ -302,11 +353,24 @@
 
     @media (max-width: 820px) {
       .two { grid-template-columns: minmax(0, 1fr); }
+      .quick { justify-self: start; }
     }
     @media (max-width: 560px) {
-      .dock { grid-template-columns: 1fr auto; gap: 12px; padding-top: 18px; }
-      .slot { grid-column: 1 / -1; grid-row: 1; }
-      .keys { justify-self: start; }
+      .wide { display: none; }
+      .narrow { display: inline-block; }
+      .intro { gap: 10px; padding-block: 16px 20px; }
+      .stage { height: 212px; }
+      .stage .console { width: 100%; height: 100%; }
+      .console .headerbar .icon:first-child:not(:only-child), .page > p { display: none; }
+      .doc, .page > div { font-size: 15px; }
+      .headerbar > b small, .tab:not(.current) { display: none; }
+      .dock { grid-template-columns: 1fr auto; padding: 12px 16px 18px; }
+      .slot { grid-column: 1 / -1; }
+      /* The hills reach up behind it here. */
+      .word { padding: 8px 16px; border-radius: 99px; background: var(--chrome); }
+      .keys { justify-self: start; grid-row: 2; }
+      .hint { text-align: start; padding-left: 8px; }
+      .names { columns: 2; }
       .toggles button { gap: 8px; padding: 6px 12px; font-size: 14px; }
       .command { flex-direction: column; align-items: flex-start; padding: 20px; }
     }
@@ -321,25 +385,36 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="i-mic" viewBox="0 0 16 16"><rect x="5.5" y="1" width="5" height="9" rx="2.5" fill="currentColor"/><path d="M3 7v.6a5 5 0 0 0 10 0V7M8 12.6V15" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
   <symbol id="i-close" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 16 16"><path d="M2.6 4h10.8M2.6 8h10.8M2.6 12h10.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 16 16"><path d="M10.200 10.200 14 14M6.800 2.500a4.300 4.300 0 1 0 0 8.600 4.300 4.300 0 0 0 0-8.600z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-newtab" viewBox="0 0 16 16"><path d="M8 13H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2.500M12 9.500v5M9.500 12h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M4 6.500l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 16 16"><path d="M13.500 8h-11M7 3.500 2.500 8 7 12.500" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-reload" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.500-3.500L13.200 6M13.400 2.500V6H9.900" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7.500" rx="1.500" fill="currentColor"/><path d="M5.200 7V5a2.800 2.800 0 0 1 5.600 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 16 16"><path d="M1.600 6.200a9.200 9.200 0 0 1 12.800 0M4.200 9a5.500 5.500 0 0 1 7.600 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="12.200" r="1.200" fill="currentColor"/></symbol>
+  <symbol id="i-volume" viewBox="0 0 16 16"><path d="M1.500 6h2.700L8 2.800v10.400L4.200 10H1.500z" fill="currentColor"/><path d="M10.300 5.600a3.400 3.400 0 0 1 0 4.800M12.300 3.600a6.200 6.200 0 0 1 0 8.800" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-power" viewBox="0 0 16 16"><path d="M5 3.600a5.600 5.600 0 1 0 6 0M8 1.600v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
   <symbol id="i-plane" viewBox="0 0 16 16"><path d="M8 1c.8 0 1.2.9 1.2 2v3l5.300 3.400v1.500L9.200 9.400v3l1.600 1.200v1L8 13.900l-2.800.7v-1l1.600-1.200v-3l-5.300 1.500V9.400L6.800 6V3C6.800 1.900 7.200 1 8 1z" fill="currentColor"/></symbol>
   <symbol id="i-dark" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></symbol>
   <symbol id="i-pause" viewBox="0 0 16 16"><path d="M3.500 3h3v10h-3zM9.500 3h3v10h-3z" fill="currentColor"/></symbol>
   <symbol id="i-play" viewBox="0 0 16 16"><path d="M4.500 2.800v10.400L13 8z" fill="currentColor"/></symbol>
 </defs></svg>
 
-<header class="desktop" id="top">
+<header class="desktop">
   <svg class="wallpaper" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true">
     <path fill="var(--hill-far)" d="M0 560C300 440 560 470 820 560S1330 610 1600 470V1000H0z"/>
     <path fill="var(--hill-near)" d="M0 720C320 640 620 780 900 760S1360 640 1600 700V1000H0z"/>
     <path fill="var(--black)" d="M0 860C330 800 620 850 860 868S1370 870 1600 820V1000H0z"/>
   </svg>
 
-  <div class="topbar">
-    <a href="#top">Scribe</a>
+  <div class="topbar" aria-hidden="true">
+    <div class="workspaces"><i></i><i></i><i></i></div>
     <time id="clock"></time>
     <div>
-      <span class="mic" aria-hidden="true"><svg><use href="#i-mic"/></svg></span>
-      <a href="https://github.com/tduarte/Scribe">Source</a>
+      <span class="mic"><svg><use href="#i-mic"/></svg></span>
+      <svg><use href="#i-wifi"/></svg><svg><use href="#i-volume"/></svg><svg><use href="#i-power"/></svg>
     </div>
   </div>
 
@@ -347,43 +422,64 @@
     <img src="icon.svg" alt="" width="72" height="72">
     <h1>Dictate anywhere with your voice</h1>
     <p>Hold a shortcut, speak, and release. The text appears in the app already in use.</p>
-    <a class="button" href="flatpak+https://dl.flatpark.org/io.github.tduarte.Scribe.flatpakref">Install</a>
+    <a class="button wide" href="flatpak+https://dl.flatpark.org/io.github.tduarte.Scribe.flatpakref">Install</a>
+    <a class="button narrow" href="#install">Install</a>
+    <p class="needs">For GNOME 48 or newer, on Wayland</p>
   </div>
 
   <!-- The demo. Drawn here in its finished state, for when nothing moves. -->
   <div class="stage" aria-hidden="true">
-    <div class="win front">
-      <div class="headerbar"><span>Release Notes</span><svg><use href="#i-close"/></svg></div>
+    <div class="win front" data-app="Text Editor">
+      <div class="headerbar">
+        <div><span class="open">Open <svg><use href="#i-down"/></svg></span><svg class="icon"><use href="#i-newtab"/></svg></div>
+        <b>release-notes.md<small>~/Projects/scribe</small></b>
+        <div><svg class="icon"><use href="#i-menu"/></svg><svg class="close"><use href="#i-close"/></svg></div>
+      </div>
       <div class="doc">
-        <p><b># Recording indicator</b></p>
-        <p><span class="said">The new indicator shows when Scribe is listening, and it never takes the focus from the app being dictated into.</span><i class="caret"></i></p>
+        <p><b># Release notes</b></p>
+        <p>- Choose from nine speech models</p>
+        <p>- <span class="said">The indicator never takes focus from the app in use.</span><i class="caret"></i></p>
       </div>
     </div>
-    <div class="win console">
-      <div class="headerbar"><span>Console</span><svg><use href="#i-close"/></svg></div>
+    <div class="win console" data-app="Console">
+      <div class="headerbar">
+        <div><svg class="icon"><use href="#i-newtab"/></svg></div>
+        <b>~/Projects/scribe</b>
+        <div><svg class="icon"><use href="#i-search"/></svg><svg class="icon"><use href="#i-menu"/></svg><svg class="close"><use href="#i-close"/></svg></div>
+      </div>
       <div class="doc">
-        <p><b>scribe</b> <b>main</b> $ git commit -m "<span class="said">Keep the clipboard intact after every dictation</span><i class="caret"></i>"</p>
+        <p><b class="dir">scribe</b> <b class="branch">main</b> $ git status --short</p>
+        <p>&nbsp;<span class="changed">M</span> src/clipboard.py</p>
+        <p><b class="dir">scribe</b> <b class="branch">main</b> $ git commit -am "<span class="said">Keep the clipboard intact after every dictation</span><i class="caret"></i>"</p>
       </div>
     </div>
-    <div class="win">
-      <div class="headerbar"><span>Merge Request — Firefox</span><svg><use href="#i-close"/></svg></div>
-      <div class="comment">
-        <b>Add a Comment</b>
-        <div><span class="said">Thanks for the review. I’ll split this into two patches and push again tonight.</span><i class="caret"></i></div>
+    <div class="win firefox" data-app="Firefox">
+      <div class="tabs">
+        <div class="tab current"><span>Merge request</span><svg><use href="#i-close"/></svg></div>
+        <div class="tab"><span>This Week in GNOME</span><svg><use href="#i-close"/></svg></div>
+        <svg class="icon"><use href="#i-plus"/></svg><svg class="close"><use href="#i-close"/></svg>
+      </div>
+      <div class="address"><svg class="icon"><use href="#i-back"/></svg><svg class="icon"><use href="#i-reload"/></svg><span><svg><use href="#i-lock"/></svg>gitlab.gnome.org</span><svg class="icon"><use href="#i-menu"/></svg></div>
+      <div class="page">
+        <p><b>Reviewer</b> Looks good. Could this be two patches?</p>
+        <div><span class="said">Good idea. I’ll split it and push again tonight.</span><i class="caret"></i></div>
       </div>
     </div>
   </div>
 
   <div class="dock">
-    <div class="keys" aria-hidden="true"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Space</kbd></div>
+    <button class="keys" type="button" aria-label="Ctrl Alt Space: Hold to Try" aria-describedby="hint"><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>Space</kbd></button>
     <div class="slot" aria-hidden="true">
-      <div class="indicator" data-state="off">
+      <div class="indicator hidden" data-state="listening">
         <i class="dot on-listening"></i><span class="wave on-listening"></span>
         <i class="spinner on-transcribing"></i><span class="on-transcribing">Transcribing…</span>
         <svg class="on-listening on-transcribing"><use href="#i-close"/></svg>
       </div>
+      <span class="word"></span>
     </div>
     <button class="pause" type="button" aria-label="Pause Demo"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
+    <p class="hint" id="hint">Hold the keys to try it. No microphone is used.</p>
+    <p class="spoken" role="status"></p>
   </div>
 </header>
 
@@ -406,13 +502,17 @@
 
   <!-- Every app here is in docs/COMPATIBILITY.md as one that takes the text. -->
   <section class="apps">
-    <div class="wrap">
+    <div class="wrap two">
       <div class="copytext">
         <h2>Text lands where the cursor is</h2>
-        <p>Scribe finds the paste shortcut each app understands. Tested in:</p>
+        <p>Dictation works the same in editors, terminals, browsers, and chat apps, with nothing to set up in each one.</p>
+        <p><a href="https://github.com/tduarte/Scribe/blob/main/docs/COMPATIBILITY.md">Full test results</a></p>
       </div>
-      <p class="names"><span>Console,</span> <span>Firefox,</span> <span>VS Code,</span> <span>LibreOffice,</span> <span>Text Editor,</span> <span>Telegram,</span> <span>Obsidian,</span> <span>Discord,</span> <span>IntelliJ IDEA,</span> <span>Chromium,</span> <span>Kate,</span> <span>Konsole,</span> <span>WezTerm</span></p>
-      <a href="https://github.com/tduarte/Scribe/blob/main/docs/COMPATIBILITY.md">Full test results</a>
+      <ul class="names" aria-label="Tested apps">
+        <li>Text Editor</li><li>Console</li><li>Firefox</li><li>Chromium</li><li>Chrome</li>
+        <li>VS Code</li><li>IntelliJ IDEA</li><li>Kate</li><li>Konsole</li><li>WezTerm</li>
+        <li>LibreOffice</li><li>ONLYOFFICE</li><li>Obsidian</li><li>Telegram</li><li>Discord</li>
+      </ul>
     </div>
   </section>
 
@@ -420,24 +520,32 @@
     <div class="wrap two">
       <div class="copytext">
         <h2>Good defaults, open to change</h2>
-        <p>Scribe tidies up as it writes, and learns names and jargon. Choose from nine speech models and 16 languages, or let it detect the language.</p>
+        <p>Filler words are left out, and names and jargon can be added as custom words. Choose from nine speech models and 16 languages, or let Scribe detect the language.</p>
+        <p>The floating recording indicator is an optional GNOME Shell extension.</p>
         <p>The recommended model transcribes 11 seconds of speech in 0.22 seconds on a Radeon RX&nbsp;9070&nbsp;XT.</p>
       </div>
       <div class="win">
-        <div class="headerbar"><span>Text</span><svg aria-hidden="true"><use href="#i-close"/></svg></div>
+        <div class="headerbar"><div></div><b>Text</b><div><svg class="close" aria-hidden="true"><use href="#i-close"/></svg></div></div>
         <div class="prefs">
-          <div class="example" aria-live="polite"><small>Example</small><p id="example">So this port to libadwaita is nearly done.</p></div>
-          <div class="list">
-            <button class="row" type="button" role="switch" aria-checked="true" data-option="fillers"><span>Remove filler words</span><i class="switch"></i></button>
-            <button class="row" type="button" role="switch" aria-checked="true" data-option="capital"><span>Capitalise the first word</span><i class="switch"></i></button>
-            <button class="row" type="button" role="switch" aria-checked="true" data-option="words"><span>Custom words<small>libadwaita, Mutter, GUADEC</small></span><i class="switch"></i></button>
+          <div class="example" aria-live="polite"><small>Example</small><p id="example">So this port to libadwaita is nearly ready for GUADEC.</p></div>
+          <div class="group">
+            <b>Tidying</b>
+            <div class="list">
+              <button class="row" type="button" role="switch" aria-checked="true" data-option="fillers"><span>Remove filler words</span><i class="switch"></i></button>
+              <button class="row" type="button" role="switch" aria-checked="true" data-option="capital"><span>Capitalise the first word</span><i class="switch"></i></button>
+            </div>
+          </div>
+          <div class="group">
+            <b id="words-label">Custom words</b><small id="words-help">Names and jargon. One per line.</small>
+            <textarea class="words" id="words" aria-labelledby="words-label" aria-describedby="words-help" spellcheck="false" autocomplete="off">libadwaita
+GUADEC</textarea>
           </div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="install">
+  <section class="install" id="install">
     <div class="wrap">
       <div class="copytext">
         <h2>Install from FlatPark</h2>
@@ -476,52 +584,141 @@
   setInterval(tick, 20000);
 
   // ---- the demo: bring an app forward, hold, release, paste ----
+  // It plays by itself until someone holds the keys, then it's theirs.
   const desktop = $('.desktop');
   const indicator = $('.indicator');
+  const word = $('.word');
+  const keys = $('.keys');
   const pause = $('.pause');
   const windows = $$('.stage .win');
   const said = $$('.stage .said');
-  let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let current = 0;
+  let playing = false;
   let visible = true;
-  let started = false;
+  let turn = 0; // Raised to abandon whatever sequence is running.
 
   $('.wave').innerHTML = Array.from({ length: 20 }, (_, i) =>
     `<i style="animation-delay:-${(i * .37) % 1.9}s;animation-duration:${.55 + (i * 7 % 5) * .12}s"></i>`).join('');
 
-  // Time only passes while the demo is playing and on screen.
-  const wait = async (ms) => {
-    while (ms > 0) {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      if (playing && visible && !document.hidden) ms -= 50;
+  const show = (state) => {
+    indicator.classList.toggle('hidden', !state);
+    if (state) indicator.dataset.state = state;
+    desktop.classList.toggle('recording', state === 'listening');
+  };
+  const bringForward = (n) => {
+    current = n;
+    said[n].hidden = true;
+    said[n].classList.remove('landed');
+    windows.forEach((win, i) => win.classList.toggle('front', i === n));
+  };
+  const paste = () => {
+    show(null);
+    word.textContent = 'Pasted';
+    said[current].hidden = false;
+    said[current].classList.add('landed');
+  };
+  const next = () => (current + 1) % windows.length;
+
+  const autoplay = async () => {
+    const mine = ++turn;
+    // Time only passes while the demo is playing and on screen.
+    const wait = async (ms) => {
+      while (ms > 0 && mine === turn) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        if (playing && visible && !document.hidden) ms -= 50;
+      }
+      return mine === turn;
+    };
+    for (let n = 0; ; n = next()) {
+      show(null);
+      bringForward(n);
+      word.textContent = 'Hold and speak';
+      if (!await wait(1400)) return;
+      show('listening');
+      if (!await wait(3200)) return;
+      show('transcribing');
+      if (!await wait(700)) return;
+      paste();
+      if (!await wait(2800)) return;
     }
   };
-  const run = async () => {
-    started = true;
-    for (let n = 0; ; n = (n + 1) % windows.length) {
-      said[n].hidden = true;
-      said[n].classList.remove('landed');
-      windows.forEach((win, i) => win.classList.toggle('front', i === n));
-      await wait(1000);
-      desktop.classList.add('recording');
-      indicator.dataset.state = 'listening';
-      await wait(2600);
-      desktop.classList.remove('recording');
-      indicator.dataset.state = 'transcribing';
-      await wait(700);
-      indicator.dataset.state = 'off';
-      said[n].hidden = false;
-      said[n].classList.add('landed');
-      await wait(2600);
-    }
+  const showPlaying = (on) => {
+    playing = on;
+    pause.setAttribute('aria-label', on ? 'Pause Demo' : 'Play Demo');
+    pause.querySelector('use').setAttribute('href', on ? '#i-pause' : '#i-play');
   };
-  const showPlaying = () => {
-    pause.setAttribute('aria-label', playing ? 'Pause Demo' : 'Play Demo');
-    pause.querySelector('use').setAttribute('href', playing ? '#i-pause' : '#i-play');
-    if (playing && !started) run();
-  };
-  pause.addEventListener('click', () => { playing = !playing; showPlaying(); });
+  let auto = false;
+  pause.addEventListener('click', () => {
+    showPlaying(!playing);
+    desktop.classList.toggle('paused', !playing);
+    if (playing && !auto) { auto = true; autoplay(); }
+  });
   new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(desktop);
-  showPlaying();
+
+  // ---- holding the keys ----
+  let held = 0; // When the hold began, or 0.
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const press = () => {
+    if (held) return;
+    turn++;
+    auto = false;
+    showPlaying(false);
+    desktop.classList.remove('paused');
+    // Text already in the window means this one is done: go to the next app.
+    bringForward(said[current].hidden ? current : next());
+    held = performance.now();
+    show('listening');
+  };
+  const release = async () => {
+    if (!held) return;
+    const long = performance.now() - held > 500;
+    held = 0;
+    if (!long) {
+      show(null);
+      word.textContent = 'Hold a little longer';
+      return;
+    }
+    const mine = ++turn;
+    show('transcribing');
+    await sleep(600);
+    if (mine !== turn) return;
+    paste();
+    $('.spoken').textContent = `Pasted into ${windows[current].dataset.app}: ${said[current].textContent}`;
+  };
+  const cancel = () => {
+    if (!held) return;
+    held = 0;
+    show(null);
+    word.textContent = 'Hold and speak';
+  };
+  keys.addEventListener('pointerdown', (event) => {
+    if (event.button) return;
+    press();
+    keys.setPointerCapture(event.pointerId);
+  });
+  keys.addEventListener('pointerup', release);
+  keys.addEventListener('pointercancel', cancel);
+  keys.addEventListener('contextmenu', (event) => event.preventDefault());
+  keys.addEventListener('blur', cancel);
+  const isPress = (event) => event.key === ' ' || event.key === 'Enter';
+  keys.addEventListener('keydown', (event) => { if (isPress(event)) { event.preventDefault(); press(); } });
+  keys.addEventListener('keyup', (event) => { if (isPress(event)) { event.preventDefault(); release(); } });
+  // Screen readers can only click, so hold the keys for them.
+  keys.addEventListener('click', async (event) => {
+    if (event.detail || held) return;
+    press();
+    await sleep(1500);
+    release();
+  });
+
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    showPlaying(false);
+    word.textContent = 'Pasted';
+  } else {
+    auto = true;
+    showPlaying(true);
+    autoplay();
+  }
 
   // ---- Quick Settings: Dark Style switches this page ----
   const airplane = $('#airplane');
@@ -536,19 +733,25 @@
   system.addEventListener('change', showDark);
   showDark();
 
-  // ---- Preferences: the switches rewrite the example ----
-  const options = { fillers: true, capital: true, words: true };
+  // ---- Preferences: the switches and custom words rewrite the example ----
+  const options = { fillers: true, capital: true };
+  const showExample = () => {
+    const words = $('#words').value.split('\n').map((line) => line.trim().toLowerCase());
+    const known = (name, guess) => (words.includes(name.toLowerCase()) ? name : guess);
+    let text = `this port to ${known('libadwaita', 'lib adwaita')} is${options.fillers ? '' : ', uh,'} nearly ready for ${known('GUADEC', 'gwadec')}.`;
+    text = (options.fillers ? 'so ' : 'um, so ') + text;
+    if (options.capital) text = text[0].toUpperCase() + text.slice(1);
+    $('#example').textContent = text;
+  };
   $$('.row').forEach((row) => row.addEventListener('click', () => {
     const name = row.dataset.option;
     options[name] = !options[name];
     row.setAttribute('aria-checked', options[name]);
-    let text = options.fillers
-      ? 'so this port to lib adwaita is nearly done.'
-      : 'um, so this port to lib adwaita is, uh, nearly done.';
-    if (options.words) text = text.replace('lib adwaita', 'libadwaita');
-    if (options.capital) text = text[0].toUpperCase() + text.slice(1);
-    $('#example').textContent = text;
+    showExample();
   }));
+  $('#words').addEventListener('input', showExample);
+  // Firefox restores edited fields on reload.
+  showExample();
 
   $('.copy').addEventListener('click', async ({ currentTarget: button }) => {
     try {
