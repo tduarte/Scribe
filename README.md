@@ -5,8 +5,7 @@
 # Scribe
 
 **Dictate anywhere on your GNOME desktop.**
-Hold a keyboard shortcut, speak, and Scribe types what you said
-into whatever application you were using.
+Scribe turns what you say into text, in whatever app you're using.
 
 [![CI](https://github.com/tduarte/Scribe/actions/workflows/ci.yml/badge.svg)](https://github.com/tduarte/Scribe/actions/workflows/ci.yml)
 
@@ -86,9 +85,10 @@ everywhere.
 
 ## Using it
 
-Hold your shortcut, speak, release. A rising chime means Scribe is listening and
-a falling one means it is transcribing; GNOME also shows its own microphone
-indicator in the top bar while recording.
+Hold your shortcut while you speak, and release it when you have finished. A
+rising chime means Scribe is listening and a falling one means it is
+transcribing; GNOME also shows its own microphone indicator in the top bar while
+recording.
 
 Scribe also appears under **Quick Settings → Background Apps** with its current
 state, which is where you can quit it.
@@ -127,9 +127,12 @@ Turning the switch off turns the extension off, without removing it.
 
 ## Known limitations
 
-Dictation landed on the first try in nearly every app tested, including
-browsers, Electron apps, terminals, office suites and IDEs. Where it doesn't
-land, the text stays on the clipboard. The full results are in
+What matters to Scribe is how an app is built, not which app it is, so it was
+tested across toolkits, programming languages and packaging: GTK 4, Qt,
+Electron, Rust, Java, the Gecko and Blink browser engines, and apps with a
+toolkit of their own; Wayland apps and X11 ones; in Flatpaks and outside them.
+Dictation landed in nearly all of them. Where it doesn't land, the text stays on
+the clipboard. The full results are in
 [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
 - **Emacs** doesn't paste: none of the shortcuts Scribe sends pastes there by

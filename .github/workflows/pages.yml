@@ -20,6 +20,8 @@ on:
     branches: [main]
     paths:
       - build-aux/pages/**
+      # The page's icon is a link to the app's own.
+      - data/icons/hicolor/scalable/apps/io.github.tduarte.Scribe.svg
       - .github/workflows/pages.yml
   workflow_dispatch:
     inputs:
@@ -107,8 +109,12 @@ jobs:
       - name: Assemble the site
         run: |
           set -eu
-          mkdir site
-          cp build-aux/pages/index.html site/index.html
+          # -L because icon.svg is a link to the app's icon, which the site needs
+          # as a file of its own.
+          cp -rL build-aux/pages site
+          test -s site/index.html
+          test -s site/icon.svg
+          test -s site/fonts/adwaita-sans.woff2
           mv repo site/repo
           # The old install links now install from FlatPark.
           curl -fsSL -o site/scribe.flatpakref https://dl.flatpark.org/io.github.tduarte.Scribe.flatpakref

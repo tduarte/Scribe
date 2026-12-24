@@ -17,35 +17,41 @@ built from `main` at 120a43f, model `turbo`, language `auto`. The audio was
 played into a virtual microphone, and the shortcut and clicks were sent through
 mutter's remote-desktop API. GTK3 apps were left out on purpose.
 
-## Apps
+## Kinds of apps
 
-| App | Toolkit | Field | Took | Notes |
+Whether a paste lands depends on how an app is built: its toolkit decides which
+shortcuts it takes and how it reads the clipboard. The apps below were picked to
+cover different toolkits, programming languages, browser engines and packaging,
+in Flatpaks and outside them. Each stands in for others built the same way, so
+read this as a list of kinds of apps, not of supported ones.
+
+| Toolkit | App | Field | Took | Notes |
 |---|---|---|---|---|
-| Text Editor | GTK4 | document | Paste key | |
-| Console | GTK4 / VTE | bash prompt | Paste key | On GNOME 50 VTE needed Ctrl+Shift+V |
-| Console | GTK4 / VTE | vim, insert mode | Paste key | |
-| Console | GTK4 / VTE | vim, normal mode | Paste key | Bracketed paste inserts the text, it doesn't run as commands |
-| Console | GTK4 / VTE | nano | Paste key | |
-| Console | GTK4 / VTE | `sudo` password prompt | Paste key | Pasted invisibly and not submitted |
-| GNOME Shell | St | overview search | Ctrl+V | |
-| Kate | Qt 6 | document | Ctrl+V | |
-| Konsole | Qt 6 | bash prompt | Ctrl+Shift+V | |
-| WezTerm | own | bash prompt | Paste key | |
-| Telegram | Qt | search, phone number | Paste key | |
-| Firefox | Gecko | input, textarea, contenteditable, paste-intercepting field | Paste key | All four fields |
-| Chromium | Blink, Wayland | the same four fields | Paste key | |
-| Chromium | Blink, X11 | the same four fields | Paste key | |
-| Google Chrome | Blink | textarea, paste-intercepting field | Paste key | |
-| VS Code | Electron | editor, integrated terminal | Paste key | |
-| Obsidian | Electron | note | Paste key | |
-| Discord | Electron | message box | Paste key | |
-| LibreOffice Writer | VCL | document | Paste key | |
-| LibreOffice Calc | VCL | selected cell, not in edit mode | Paste key | Text goes into the cell |
-| ONLYOFFICE | own | document | Paste key | |
-| IntelliJ IDEA | Java / Swing | project search | Paste key | |
-| **Emacs** | GTK (pgtk) | buffer | **none** | See below |
-| Signal | Electron | — | not tested | Only shows the link-a-phone screen without an account |
-| Slack | Electron | — | not tested | Needs an account |
+| GTK4 | Text Editor | document | Paste key | |
+| GTK4 / VTE | Console | bash prompt | Paste key | On GNOME 50 VTE needed Ctrl+Shift+V |
+| GTK4 / VTE | Console | vim, insert mode | Paste key | |
+| GTK4 / VTE | Console | vim, normal mode | Paste key | Bracketed paste inserts the text, it doesn't run as commands |
+| GTK4 / VTE | Console | nano | Paste key | |
+| GTK4 / VTE | Console | `sudo` password prompt | Paste key | Pasted invisibly and not submitted |
+| St | GNOME Shell | overview search | Ctrl+V | |
+| Qt 6 | Kate | document | Ctrl+V | |
+| Qt 6 | Konsole | bash prompt | Ctrl+Shift+V | |
+| own, in Rust | WezTerm | bash prompt | Paste key | |
+| Qt | Telegram | search, phone number | Paste key | |
+| Gecko | Firefox | input, textarea, contenteditable, paste-intercepting field | Paste key | All four fields |
+| Blink, Wayland | Chromium | the same four fields | Paste key | |
+| Blink, X11 | Chromium | the same four fields | Paste key | |
+| Blink | Google Chrome | textarea, paste-intercepting field | Paste key | |
+| Electron | VS Code | editor, integrated terminal | Paste key | |
+| Electron | Obsidian | note | Paste key | |
+| Electron | Discord | message box | Paste key | |
+| VCL | LibreOffice Writer | document | Paste key | |
+| VCL | LibreOffice Calc | selected cell, not in edit mode | Paste key | Text goes into the cell |
+| own | ONLYOFFICE | document | Paste key | |
+| Java / Swing | IntelliJ IDEA | project search | Paste key | |
+| GTK (pgtk) | **Emacs** | buffer | **none** | See below |
+| Electron | Signal | — | not tested | Only shows the link-a-phone screen without an account |
+| Electron | Slack | — | not tested | Needs an account |
 
 The paste-intercepting field calls `preventDefault()` and inserts the text
 itself, as many web apps do. It still received the paste event with the full
