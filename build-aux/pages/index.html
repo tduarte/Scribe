@@ -7,11 +7,11 @@
        requests itself. This has the browser enforce that. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; img-src 'self'">
   <title>Scribe: Dictate anywhere with your voice</title>
-  <meta name="description" content="Hold a shortcut, speak, and release. Scribe turns speech into text in the app already in use, entirely on this computer.">
+  <meta name="description" content="Scribe turns what you say into text, in whatever app you’re using.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://tduarte.github.io/Scribe/">
   <meta property="og:title" content="Scribe: Dictate anywhere with your voice">
-  <meta property="og:description" content="Hold a shortcut, speak, and release. Scribe turns speech into text in the app already in use, entirely on this computer.">
+  <meta property="og:description" content="Scribe turns what you say into text, in whatever app you’re using.">
   <meta property="og:image" content="https://raw.githubusercontent.com/tduarte/Scribe/main/data/screenshots/main.png">
   <link rel="canonical" href="https://tduarte.github.io/Scribe/">
   <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -63,7 +63,7 @@
     }
     h1, h2, p { margin: 0; }
     h1, h2 { font-weight: 700; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
-    h1 { font-size: clamp(36px, 5.4vw, 64px); }
+    h1 { font-size: clamp(35px, 19px + 3vw, 56px); }
     h2 { font-size: clamp(30px, 3.8vw, 46px); }
     a { color: inherit; text-underline-offset: 4px; text-decoration-thickness: 1px; }
     button { font: inherit; color: inherit; cursor: pointer; }
@@ -282,7 +282,9 @@
       padding: clamp(20px, 3.6vh, 48px) 0 clamp(24px, 4vh, 44px);
       text-align: center;
     }
-    .intro img { width: clamp(54px, 7.5vh, 72px); height: auto; margin-bottom: -4px; }
+    /* The icon's drawing fills under half its width, so the margins trim the rest. */
+    .intro .brand { display: flex; align-items: center; font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.02em; color: var(--ink); }
+    .brand img { width: 72px; height: 72px; margin: -6px -10px -6px -20px; }
     .intro p { font-size: clamp(17px, 1.7vw, 20px); color: var(--dim); text-wrap: balance; }
     .intro .needs { margin-top: -4px; font-size: 15px; }
     /* A phone can't open the Install link, so there it leads to the details. */
@@ -385,6 +387,8 @@
       .wide { display: none; }
       .narrow { display: inline-block; }
       .intro { gap: 10px; padding-block: 16px 20px; }
+      .intro .brand { font-size: 28px; }
+      .brand img { width: 60px; height: 60px; margin: -5px -8px -5px -17px; }
       .stage { min-height: 340px; }
       .console .headerbar .icon:first-child:not(:only-child), .headerbar > b small, .side, .web .extra { display: none; }
       .doc { font-size: 15px; }
@@ -438,9 +442,9 @@
   </div>
 
   <div class="intro wrap">
-    <img src="icon.svg" alt="" width="72" height="72">
+    <p class="brand"><img src="icon.svg" alt="" width="72" height="72">Scribe</p>
     <h1>Dictate anywhere with your voice</h1>
-    <p>Hold a shortcut, speak, and release. The text appears in the app already in use.</p>
+    <p>Scribe turns what you say into text, in whatever app you’re using.</p>
     <a class="button wide" href="flatpak+https://dl.flatpark.org/io.github.tduarte.Scribe.flatpakref">Install</a>
     <a class="button narrow" href="#install">Install</a>
     <p class="needs">For GNOME 48 or newer, on Wayland</p>
