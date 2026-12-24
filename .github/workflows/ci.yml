@@ -179,3 +179,22 @@ jobs:
       # infrastructure can clear. See the script for why.
       - name: Lint repo
         run: build-aux/lint-repo.sh repo
+
+  # The ruleset on main requires a check called "Flatpak build and lint", and
+  # the matrix above reports one per architecture under other names. This job
+  # carries the required name and passes only when every architecture did.
+  # always(), because a job skipped after a failed need counts as passing.
+  flatpak-summary:
+    name: Flatpak build and lint
+    needs: flatpak
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every architecture built and linted
+        env:
+          RESULT: ${{ needs.flatpak.result }}
+        run: |
+          if [ "$RESULT" != success ]; then
+            echo "::error::the Flatpak build or lint did not pass on every architecture ($RESULT)"
+            exit 1
+          fi
