@@ -143,11 +143,20 @@ flatpak update --user io.github.tduarte.Scribe
 
 ## The website and the retired repository
 
+The landing page is [`build-aux/pages/`](../build-aux/pages/): one HTML file, the
+app's icon, and GNOME's fonts cut down to Latin, which carry their own licence.
+It makes no outside requests, and its Content-Security-Policy keeps it that way,
+so anything it needs has to live in that folder. To look at it locally:
+
+```bash
+python3 -m http.server --directory build-aux/pages
+```
+
 [pages.yml](../.github/workflows/pages.yml) deploys
-`https://tduarte.github.io/Scribe/` whenever `build-aux/pages/` changes. Releases
-don't touch it. The site is the landing page, which installs from FlatPark,
-and what is left of the Flatpak repository Scribe was distributed from before
-FlatPark:
+`https://tduarte.github.io/Scribe/` whenever that folder, or the app's icon,
+changes on `main`. Releases don't touch it. The site is the landing page, which
+installs from FlatPark, and what is left of the Flatpak repository Scribe was
+distributed from before FlatPark:
 
 - **The repository is retired, not deleted.** Its builds are marked
   end-of-life, so anyone who still has Scribe installed from it is told on
