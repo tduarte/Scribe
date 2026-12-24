@@ -9,7 +9,8 @@ passed every unit test.
 They run locally, not in GitHub CI: they need the VM, a GPU and permissions a
 person granted once. Run them before opening a PR that touches dictation,
 typing, the worker or the manifest, and before every release. A run takes about
-four minutes when the build is cached.
+four minutes when the build is cached. Slow machines have their own
+[profiles](#slow-machines).
 
 ```bash
 E2E_SSH="$HOME/VMs/scribe-gnomeos/ssh.sh" tests/e2e/run.sh
@@ -27,6 +28,8 @@ E2E_SSH="$HOME/VMs/scribe-gnomeos/ssh.sh" tests/e2e/run.sh
 4. Copies the evidence back to `tests/e2e/results/<time>/`: a screenshot and
    Scribe's log for each case, and `summary.txt`.
 
+The summary also says what Whisper ran on, the graphics card or the CPU.
+
 It exits 0 when every check passed, 1 when one failed, and 2 when the VM is not
 ready to run the cases.
 
@@ -38,6 +41,35 @@ tests/e2e/run.sh --flatpark                # FlatPark's package
 tests/e2e/run.sh --installed               # whatever the VM has now
 tests/e2e/run.sh --case console            # one case (repeatable)
 ```
+
+## Slow machines
+
+Scribe's default model, Large v3 Turbo, needs a real graphics card. On a small
+machine choose a profile, for one run or for every run with `E2E_PROFILE`:
+
+```bash
+tests/e2e/run.sh --profile slow-gpu
+```
+
+| Profile | Model | Runs on | Waits for a dictation |
+|---|---|---|---|
+| `default` | the VM's own setting | the VM's own setting | up to 2 minutes, 3 for the long recording |
+| `slow-gpu` | Base | graphics card; stops if the VM has none | twice as long |
+| `slow-cpu` | Base | CPU | twice as long |
+
+The cases and their checks are the same in all three. The slow profiles need
+the Base model downloaded in the VM, and put Scribe's settings back after the
+run. They test Scribe with less accurate transcripts, so run `default` on a
+faster machine before a release.
+
+On an Intel N100 (4 cores, integrated graphics), transcribing the 11-second
+clip inside the VM took:
+
+| Model | CPU | Graphics card |
+|---|---|---|
+| Base | 5.7 s | 2.8 s |
+| Small | 15.4 s | 8.6 s |
+| Large v3 Turbo | not measured | 37.5 s |
 
 ## The cases
 
@@ -68,6 +100,19 @@ Once per VM, by hand:
    apps. GNOME remembers it per app id, so reinstalls keep it. Without it a run
    stops with a setup error.
 
+For Whisper to use the graphics card, the VM needs Vulkan, not only OpenGL.
+With QEMU, that is Venus:
+
+```
+-machine q35,accel=kvm,memory-backend=mem
+-object memory-backend-memfd,id=mem,size=6G,share=on
+-device virtio-vga-gl,blob=on,venus=on,hostmem=4G
+-display egl-headless,rendernode=/dev/dri/renderD128
+```
+
+Without it Scribe falls back to the CPU and says nothing. The summary shows
+which one it was.
+
 The suite sets up the rest itself, each run:
 
 - a virtual microphone: a null sink called `fakemic` that clips are played
@@ -76,6 +121,7 @@ The suite sets up the rest itself, each run:
 - Text Editor's session and unsaved drafts are deleted before each Text Editor
   case, so that no restored window takes the focus. The VM's Text Editor
   belongs to the suite;
+- the overview, which GNOME opens at login, is closed;
 - keys are pressed through mutter's own remote-desktop interface, a session of
   its own beside Scribe's.
 

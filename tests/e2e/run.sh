@@ -6,11 +6,13 @@
 #   tests/e2e/run.sh --flatpark      test FlatPark's package
 #   tests/e2e/run.sh --installed     test whatever Scribe the VM has now
 #   ... --case text-editor           run one case (repeatable)
+#   ... --profile slow-gpu           for a slow machine; also slow-cpu
 #
 # E2E_SSH is the command that logs in to the VM, split on spaces (default:
 # ssh -p 2222 -o BatchMode=yes claude@127.0.0.1). E2E_STATE_DIR is the
 # flatpak-builder state directory, shared with the main checkout by default
-# so whisper.cpp is not rebuilt in every worktree.
+# so whisper.cpp is not rebuilt in every worktree. E2E_PROFILE is the profile
+# to use when --profile is not given.
 #
 # Exit status: 0 all passed, 1 a check failed, 2 the VM is not set up.
 set -euo pipefail
@@ -19,7 +21,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 top=$(cd "$here/../.." && pwd)
 read -ra ssh <<<"${E2E_SSH:-ssh -p 2222 -o BatchMode=yes claude@127.0.0.1}"
 
-mode=build bundle="" cases=()
+mode=build bundle="" cases=() profile=${E2E_PROFILE:-default}
 while [ $# -gt 0 ]; do
   case $1 in
     --bundle) mode=bundle bundle=$(realpath "$2"); shift ;;
@@ -27,7 +29,8 @@ while [ $# -gt 0 ]; do
     --installed) mode=installed ;;
     --build) mode=build ;;
     --case) cases+=(--case "$2"); shift ;;
-    -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --profile) profile=$2; shift ;;
+    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option $1 (try --help)" >&2; exit 2 ;;
   esac
   shift
@@ -66,7 +69,7 @@ case $mode in
 esac
 
 status=0
-"${ssh[@]}" python3 '~/scribe-e2e/vm/e2e.py' "${args[@]}" "${cases[@]}" || status=$?
+"${ssh[@]}" python3 '~/scribe-e2e/vm/e2e.py' --profile "$profile" "${args[@]}" "${cases[@]}" || status=$?
 
 out=$here/results/$(date +%Y%m%d-%H%M%S)
 mkdir -p "$out"

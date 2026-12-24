@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scribe's end-to-end cases, run inside the GNOME OS test VM.
 
-    e2e.py [--bundle FILE | --flatpark] [--case NAME]...
+    e2e.py [--bundle FILE | --flatpark] [--profile NAME] [--case NAME]...
 
 Installs the Scribe under test (a bundle, FlatPark's package, or whatever is
 installed already), starts it in the background with debug logging, and
@@ -39,6 +39,17 @@ EDITOR_STATE = Path.home() / ".local/share/org.gnome.TextEditor"
 FLATPARK_REF = "https://dl.flatpark.org/io.github.tduarte.Scribe.flatpakref"
 # Words of the clip that every transcription so far has got right.
 PHRASE = "ask not what your country can do for you"
+# How to transcribe on the machine at hand. A profile changes the model, where
+# it runs and how long a dictation may take, never what is checked. "settings"
+# are Scribe's own, put back after the run; the default leaves them alone.
+MODELS = Path.home() / f".var/app/{APP}/data/models"
+PROFILES = {
+    "default": {"settings": {}, "patience": 1},
+    "slow-gpu": {"settings": {"active-model": "base", "accelerator": "gpu"}, "patience": 2},
+    "slow-cpu": {"settings": {"active-model": "base", "accelerator": "cpu"}, "patience": 2},
+}
+MODEL_FILES = {"base": "ggml-base-q5_1.bin"}
+patience = 1  # multiplies the wait for a dictation; set from the profile
 
 # Over SSH there is no session environment; find the user's bus ourselves.
 os.environ.setdefault("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
@@ -137,6 +148,11 @@ def install(bundle: str | None, flatpark: bool) -> None:
         sh("flatpak", "install", "--user", "-y", "--noninteractive", "--from", FLATPARK_REF)
 
 
+def restore_settings(before: dict[str, str]) -> None:
+    for key, value in before.items():
+        scribe_setting(key, value)
+
+
 def describe_install() -> str:
     info = sh("flatpak", "info", APP, check=False)
     if info.returncode:
@@ -154,6 +170,36 @@ def log_since(mark: int) -> str:
     with open(SCRIBE_LOG, "rb") as f:
         f.seek(mark)
         return f.read().decode("utf-8", "replace")
+
+
+def scribe_setting(key: str, value: str | None = None) -> str:
+    """Read one of Scribe's settings, or write VALUE to it."""
+    args = ["get", APP, key] if value is None else ["set", APP, key, value]
+    return sh("flatpak", "run", "--command=gsettings", APP, *args).stdout.strip()
+
+
+def apply_profile(name: str) -> dict[str, str]:
+    """Put the profile's settings in place, with Scribe stopped. Returns what
+    they were, to put back afterwards."""
+    wanted = PROFILES[name]["settings"]
+    model = wanted.get("active-model")
+    if model and not (MODELS / MODEL_FILES[model]).exists():
+        raise SetupError(f"profile {name} needs the {model} model; download it in the VM's "
+                         f"Scribe, or put {MODEL_FILES[model]} in {MODELS}")
+    before = {key: scribe_setting(key) for key in wanted}
+    for key, value in wanted.items():
+        scribe_setting(key, value)
+    return before
+
+
+def processor(text: str) -> str:
+    """What Whisper ran on, from its own log: the graphics card's name, "CPU",
+    or "" if no model was loaded. The silence detector's lines, which always
+    say that it found no GPU, don't count."""
+    if re.search(r"using Vulkan\d+ backend", text):
+        card = re.search(r"ggml_vulkan: 0 = (.+?) \|", text)
+        return card[1] if card else "Vulkan"
+    return "CPU" if "whisper_model_load:" in text else ""
 
 
 def start_scribe() -> None:
@@ -195,7 +241,7 @@ def dictate(audio: Path | None, *, silence: float = 0, timeout: float = 120) -> 
         time.sleep(silence)
     time.sleep(0.5)
     sh("flatpak", "run", APP, "--toggle")
-    deadline = time.time() + timeout
+    deadline = time.time() + timeout * patience
     while time.time() < deadline:
         if "state -> idle" in log_since(mark):
             time.sleep(1.5)  # the clipboard restore runs just after
@@ -213,6 +259,16 @@ def delivered(text: str) -> bool:
 def close_apps() -> None:
     sh("pkill", "-x", "gnome-text-edit", check=False)  # comm is cut to 15 chars
     sh("pkill", "-x", "kgx", check=False)
+    time.sleep(1)
+
+
+def leave_overview() -> None:
+    """GNOME opens the overview at login, and it keeps the keyboard from any
+    window started under it."""
+    Gio.bus_get_sync(Gio.BusType.SESSION).call_sync(
+        "org.gnome.Shell", "/org/gnome/Shell", "org.freedesktop.DBus.Properties", "Set",
+        GLib.Variant("(ssv)", ("org.gnome.Shell", "OverviewActive", GLib.Variant("b", False))),
+        None, 0, -1, None)
     time.sleep(1)
 
 
@@ -415,18 +471,29 @@ def main() -> int:
     source.add_argument("--flatpark", action="store_true", help="install FlatPark's package first")
     parser.add_argument("--case", action="append", choices=CASES,
                         help="run only this case (repeatable)")
+    parser.add_argument("--profile", choices=PROFILES, default="default",
+                        help="model, processor and time limits to test with")
     args = parser.parse_args()
+    global patience
+    patience = PROFILES[args.profile]["patience"]
+    started = time.time()
 
     shutil.rmtree(RESULTS, ignore_errors=True)
     RESULTS.mkdir(parents=True)
     WORK.mkdir(parents=True, exist_ok=True)
+    before = {}
     try:
         install(args.bundle, args.flatpark)
         under_test = describe_install()
         preflight()
-        log(f"testing {under_test}")
+        log(f"testing {under_test}, profile {args.profile}")
+        stop_scribe()
+        sh("flatpak", "kill", APP, check=False)
+        before = apply_profile(args.profile)
         start_scribe()
-    except (SetupError, subprocess.CalledProcessError) as exc:
+        leave_overview()
+    except (SetupError, subprocess.CalledProcessError, GLib.Error) as exc:
+        restore_settings(before)
         detail = exc.stderr.strip() if isinstance(exc, subprocess.CalledProcessError) else ""
         log(f"SETUP FAILED: {exc} {detail}".strip())
         return 2
@@ -448,9 +515,18 @@ def main() -> int:
         kb.close()
         close_apps()
         stop_scribe()
+        restore_settings(before)
+
+    ran_on = processor(log_since(0))
+    if args.profile == "slow-gpu" and ran_on == "CPU":
+        log("\nSETUP FAILED: Scribe found no graphics card in the VM and used the CPU; "
+            "use --profile slow-cpu, or see tests/e2e/README.md")
+        return 2
 
     failed = [c for c in results if not c.passed]
-    summary = [f"Scribe end-to-end: {under_test}", ""]
+    summary = [f"Scribe end-to-end: {under_test}",
+               f"profile {args.profile}, transcribed on: {ran_on or 'nothing'}, "
+               f"{time.time() - started:.0f} s", ""]
     for c in results:
         summary.append(f"{'PASS' if c.passed else 'FAIL'}  {c.name}")
         summary += [f"        {'ok  ' if ok else 'FAIL'}  {label}"
