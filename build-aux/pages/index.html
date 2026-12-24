@@ -148,8 +148,8 @@
     .log .when { display: block; font-size: 13px; text-align: end; color: var(--w-dim); }
     .room b { color: light-dark(#c04a00, #ff9a56); }
     .room .headerbar b { color: inherit; }
-    /* On screen, though the window carries on 40px below it. */
-    .say { align-items: center; margin-bottom: 40px; padding: 8px 12px 10px 16px; }
+    /* On screen, though the window carries on below it. */
+    .say { align-items: center; margin-bottom: var(--below); padding: 8px 12px 10px 16px; }
     .entry { min-height: 36px; padding: 6px 11px; border-radius: 9px; background: var(--fill); box-shadow: inset 0 0 0 2px var(--accent); }
 
     .web .headerbar { grid-template-columns: auto 1fr auto; box-shadow: 0 1px var(--rule); }
@@ -164,7 +164,7 @@
     .folders .current { background: color-mix(in srgb, var(--mail) 18%, transparent); font-weight: 700; }
     .folders .compose { justify-content: center; margin-bottom: 10px; padding-block: 8px; background: #1a5fb4; color: #fff; font-weight: 700; }
     /* The reply box fills whatever is left above the indicator. */
-    .mail { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 14px 20px calc(40px + var(--edge) + 44px + 14px); }
+    .mail { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 14px 20px calc(var(--below) + var(--edge) + 44px + 14px); }
     .mail h3 { margin: 0; font-size: 21px; line-height: 1.3; }
     .from { display: flex; align-items: center; gap: 10px; }
     .from i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #2ec27e; color: #06281a; font-style: normal; font-weight: 700; }
@@ -251,7 +251,10 @@
       overflow: clip;
       display: grid;
       grid-template-rows: auto auto 1fr;
-      min-height: min(100svh, 1100px);
+      /* The window ends --below the first screen, with room for its shadow. */
+      --below: 24px;
+      min-height: calc(min(100svh, 1100px) + var(--below) + 64px);
+      padding-bottom: calc(var(--below) + 64px);
       background: var(--grey);
     }
     .wallpaper { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
@@ -286,11 +289,10 @@
     .intro .brand { display: flex; align-items: center; font-size: 34px; font-weight: 800; line-height: 1; letter-spacing: -.02em; color: var(--ink); }
     .brand img { width: 72px; height: 72px; margin: -6px -10px -6px -20px; }
     .intro p { font-size: clamp(17px, 1.7vw, 20px); color: var(--dim); text-wrap: balance; }
-    .intro .needs { margin-top: -4px; font-size: 15px; }
     /* A phone can't open the Install link, so there it leads to the details. */
     .narrow { display: none; }
 
-    /* The window runs off the bottom of the screen. */
+    /* The window runs off the bottom of the first screen. */
     .stage { --edge: clamp(52px, 8vh, 64px); display: grid; justify-items: center; width: min(800px, 100% - 32px); min-height: 260px; margin-inline: auto; }
     /* One window that turns into each app: the frame glides to the next app's
        width while the last app's surfaces dissolve into the next's. */
@@ -301,7 +303,7 @@
       display: grid; grid-template-rows: minmax(0, 1fr);
       overflow: hidden;
       contain: size; /* The screen sets its height, not the longest app. */
-      width: min(680px, 100%); height: calc(100% + 40px);
+      width: min(680px, 100%); height: calc(100% + var(--below));
       border-radius: 15px;
       box-shadow: var(--win-shadow);
       transition: width var(--morph);
@@ -328,7 +330,7 @@
     .copytext p { max-width: 31em; color: var(--dim); }
 
     /* Carries on from the wallpaper's nearest hill. */
-    .private { position: relative; margin-top: -1px; background: var(--black); color: #f1f2f0; }
+    .private { position: relative; margin-top: -1px; padding-top: clamp(24px, 6vw, 88px); background: var(--black); color: #f1f2f0; }
     .private .copytext p { color: #b3b7b5; }
     /* GNOME Shell stays dark whatever style the apps use. */
     .quick {
@@ -377,23 +379,24 @@
       .quick { justify-self: start; }
     }
     /* Short windows keep only the lines around the dictated one. */
-    @media (max-width: 560px), (max-height: 760px) {
-      .stage .more { display: none; }
-    }
-    @media (max-height: 760px) {
-      .roomy { display: none; }
+    @media (min-width: 561px) and (max-height: 760px) {
+      .stage .more, .roomy { display: none; }
     }
     @media (max-width: 560px) {
       .wide { display: none; }
       .narrow { display: inline-block; }
-      .intro { gap: 10px; padding-block: 16px 20px; }
+      /* The page scrolls to the demo here, so neither has to squeeze. */
+      .intro { gap: 18px; padding-block: clamp(48px, 9svh, 76px) clamp(48px, 8svh, 68px); }
       .intro .brand { font-size: 28px; }
       .brand img { width: 60px; height: 60px; margin: -5px -8px -5px -17px; }
-      .stage { min-height: 340px; }
+      .stage { min-height: 480px; }
       .console .headerbar .icon:first-child:not(:only-child), .headerbar > b small, .side, .web .extra { display: none; }
       .doc { font-size: 15px; }
       .folders { display: none; }
       .mail { padding-inline: 16px; }
+    }
+    @media (max-width: 350px) {
+      .console .more, .open + .icon { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -447,7 +450,6 @@
     <p>Scribe turns what you say into text, in whatever app you’re using.</p>
     <a class="button wide" href="flatpak+https://dl.flatpark.org/io.github.tduarte.Scribe.flatpakref">Install</a>
     <a class="button narrow" href="#install">Install</a>
-    <p class="needs">For GNOME 48 or newer, on Wayland</p>
   </div>
 
   <!-- The demo. Drawn here in its finished state, for when nothing moves. -->
@@ -672,7 +674,7 @@ GUADEC</textarea>
     if (state) indicator.dataset.state = state;
     desktop.classList.toggle('recording', state === 'listening');
   };
-  // Time only passes while the demo is on screen.
+  // Time only passes while the indicator's place is on screen.
   const wait = async (ms) => {
     while (ms > 0) {
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -697,7 +699,9 @@ GUADEC</textarea>
   };
   // With reduced motion, the first window stays as drawn: finished.
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }).observe(desktop);
+    new IntersectionObserver(([entry]) => {
+      visible = entry.intersectionRatio >= .8;
+    }, { threshold: .8 }).observe(indicator);
     play();
   }
 
