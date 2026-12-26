@@ -167,13 +167,6 @@ distributed from before FlatPark:
 - **The old install links install from FlatPark.** `scribe.flatpakref` and
   `scribe.flatpakrepo` are FlatPark's own files, fetched at deploy time.
 
-Marking the builds end-of-life is done once, by hand:
-
-```bash
-gh workflow run pages.yml --ref main -f retire_repo=true
-```
-
-Clients only accept the notice signed with the key the repository was signed
-with, which is why that run needs the `FLATPAK_GPG_PRIVATE_KEY` secret. Keep the
-secret, and the offline copy of the key, until the run has gone through. After
-that nothing uses them.
+The builds were marked end-of-life on 2026-12-24, signed with the key the
+repository was signed with, because clients only accept the notice that way.
+Nothing uses that key any more, and its secret has been deleted.
