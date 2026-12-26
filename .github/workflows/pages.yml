@@ -12,9 +12,7 @@ name: Website
 # and scribe.flatpakrepo, are FlatPark's own files, fetched at deploy time, so
 # following one installs from FlatPark.
 #
-# Marking the builds end-of-life is done once, by running this workflow by hand
-# with retire_repo, which needs the old signing key (the FLATPAK_GPG_PRIVATE_KEY
-# secret). See docs/RELEASING.md.
+# See docs/RELEASING.md.
 on:
   push:
     branches: [main]
@@ -24,11 +22,6 @@ on:
       - data/icons/hicolor/scalable/apps/io.github.tduarte.Scribe.svg
       - .github/workflows/pages.yml
   workflow_dispatch:
-    inputs:
-      retire_repo:
-        description: Mark every build in the old Flatpak repository end-of-life (once)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -39,11 +32,6 @@ concurrency:
 
 env:
   SITE_URL: https://tduarte.github.io/Scribe
-  EOL_MESSAGE: >-
-    Scribe now updates from FlatPark. To move, run:
-    flatpak uninstall --user io.github.tduarte.Scribe &&
-    flatpak install --user https://dl.flatpark.org/io.github.tduarte.Scribe.flatpakref
-    (your settings, history and models are kept).
 
 jobs:
   site:
@@ -52,10 +40,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install flatpak and ostree
+      - name: Install ostree
         run: |
           sudo apt-get update
-          sudo apt-get install -y flatpak ostree
+          sudo apt-get install -y ostree
 
       # The repository is copied with its signed summary, so clients keep
       # trusting it. If it can't be copied the deploy stops, rather than
@@ -69,39 +57,13 @@ jobs:
           ostree --repo=repo remote delete live
           ostree --repo=repo refs | sort
 
-      - name: Import the old signing key
-        if: ${{ inputs.retire_repo }}
-        env:
-          FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
-        run: |
-          if [ -z "$FLATPAK_GPG_PRIVATE_KEY" ]; then
-            echo "::error::the FLATPAK_GPG_PRIVATE_KEY secret is not set: clients only accept an end-of-life notice signed with the key the repository was signed with"
-            exit 1
-          fi
-          printf '%s\n' "$FLATPAK_GPG_PRIVATE_KEY" | gpg --batch --import
-
-      # One new commit per app and extension ref, with the same content and an
-      # end-of-life reason. Installed copies already have that content, so the
-      # update that brings the notice downloads almost nothing.
-      - name: Mark every build end-of-life
-        if: ${{ inputs.retire_repo }}
-        run: |
-          set -eu
-          key=$(gpg --batch --list-secret-keys --with-colons | awk -F: '$1=="fpr"{print $10; exit}')
-          mapfile -t refs < <(ostree --repo=repo refs | grep -E '^(app|runtime)/' | sort)
-          for ref in "${refs[@]}"; do
-            flatpak build-commit-from --src-ref="$ref" --gpg-sign="$key" \
-              --end-of-life="$EOL_MESSAGE" --no-update-summary repo "$ref"
-          done
-          flatpak build-update-repo --gpg-sign="$key" repo
-
       - name: Every app build is end-of-life
         run: |
           missing=0
           for ref in $(ostree --repo=repo refs | grep '^app/'); do
             if ! ostree --repo=repo show "$ref" --print-metadata-key=ostree.endoflife >/dev/null 2>&1; then
               missing=1
-              echo "::warning::$ref is not marked end-of-life yet. Run this workflow by hand with retire_repo, once."
+              echo "::warning::$ref is not marked end-of-life, so people who installed Scribe from the old repository won't be told to move to FlatPark."
             fi
           done
           [ "$missing" -eq 0 ] && echo "every app ref is end-of-life" || true
