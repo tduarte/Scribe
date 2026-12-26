@@ -36,7 +36,7 @@ ready to run the cases.
 Other sources of the Scribe under test:
 
 ```bash
-tests/e2e/run.sh --bundle scribe.flatpak   # a release's bundle
+tests/e2e/run.sh --bundle scribe.flatpak   # a bundle you built yourself
 tests/e2e/run.sh --flatpark                # FlatPark's package
 tests/e2e/run.sh --installed               # whatever the VM has now
 tests/e2e/run.sh --case console            # one case (repeatable)

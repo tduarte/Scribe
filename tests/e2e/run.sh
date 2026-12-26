@@ -2,7 +2,7 @@
 # Run Scribe's end-to-end cases in the GNOME OS test VM. See README.md here.
 #
 #   tests/e2e/run.sh                 build the working tree and test that
-#   tests/e2e/run.sh --bundle FILE   test a .flatpak bundle, such as a release's
+#   tests/e2e/run.sh --bundle FILE   test a .flatpak bundle you built yourself
 #   tests/e2e/run.sh --flatpark      test FlatPark's package
 #   tests/e2e/run.sh --installed     test whatever Scribe the VM has now
 #   ... --case text-editor           run one case (repeatable)
